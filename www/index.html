@@ -13,19 +13,25 @@
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-  <!-- Üst panel: tarih -->
+  <!-- Üst panel: tarih (< takvim >) ve Sipariş Ekle -->
   <header class="topbar">
-    <div class="tarih"><span class="etiket">Tarih:</span> <b id="tarih"></b></div>
+    <button type="button" class="gun-btn" id="gunGeri" title="Önceki gün" aria-label="Önceki gün">&lsaquo;</button>
+    <div class="tarih-kutu">
+      <button type="button" class="tarih-btn" id="tarihBtn" title="Tarih seç"><b id="tarih"></b> <span class="gun-ad" id="gunAd"></span></button>
+      <input type="date" id="tarihSec" class="tarih-input" tabindex="-1" aria-label="Tarih">
+    </div>
+    <button type="button" class="gun-btn" id="gunIleri" title="Sonraki gün" aria-label="Sonraki gün">&rsaquo;</button>
     <div class="spacer"></div>
     <a id="apkLink" class="apk-link" href="apk/" hidden><span class="uzun">Android uygulaması</span><span class="kisa">APK</span></a>
+    <button type="button" class="btn ekle-btn" id="siparisEkle">Sipariş Ekle</button>
   </header>
 
-  <!-- Sipariş sekmeleri: + her zaman en başta -->
+  <!-- O tarihteki siparişler: ekran genişliğince satır satır -->
   <nav class="sekmeler" id="sekmeler" role="tablist" aria-label="Siparişler"></nav>
 
   <main class="icerik" id="icerik">
     <div class="bos-ekran" id="bosEkran">
-      Yeni sipariş açmak için yukarıdaki <b>+</b> sekmesine dokunun.
+      Bu tarihte sipariş yok.<br>Yeni sipariş için <b>Sipariş Ekle</b>'ye dokunun.
     </div>
 
     <section class="siparis" id="siparis" hidden>
@@ -84,7 +90,13 @@
       <div class="dlg-head" id="adetBaslik">Adet</div>
       <div class="dlg-body">
         <div class="adet-urun" id="adetUrun"></div>
-        <input id="adetInput" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" enterkeyhint="done" aria-label="Adet">
+        <div class="adet-satir">
+          <input id="adetInput" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" enterkeyhint="done" aria-label="Adet">
+          <div class="arti-eksi buyuk">
+            <button type="button" data-adim="1" title="Artır" aria-label="Artır">+</button>
+            <button type="button" data-adim="-1" title="Azalt" aria-label="Azalt">&minus;</button>
+          </div>
+        </div>
         <div class="err" id="adetHata" role="alert"></div>
       </div>
       <div class="dlg-foot">

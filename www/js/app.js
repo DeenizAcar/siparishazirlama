@@ -50,10 +50,9 @@
   }
 
   const IKON = {
-    arti: '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 3.5v17M3.5 12h17" stroke="#000" stroke-width="3.4" stroke-linecap="round"/></svg>',
     sol: '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M15 4 7 12l8 8" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     sag: '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="m9 4 8 8-8 8" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    sil: '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    carpi: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>',
     kucukX: '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="#000" stroke-width="3.2" stroke-linecap="round"/></svg>'
   };
 
@@ -147,39 +146,66 @@
   // ===================================================================
   // Sipariş sekmeleri
   // ===================================================================
-  // sekme: { id, cari: {id, kod, isim, yer} | null, soforId, sofor, plaka, markaId, katId, urunSecili: {katId: urunId},
+  // sekme: { id, tarih: 'YYYY-MM-DD', cari: {id, kod, isim, yer}, soforId, sofor, plaka, markaId, katId, urunSecili: {katId: urunId},
   //          sepet: [{ id, urunId, katId, ad, katAd, markaId?, markaAd?, adet }], sepetSecili }
+  // Ekranda yalnızca üstte seçili tarihte hazırlanan siparişler gösterilir.
   // Marka: sekmeye geçildiğinde / yeni sekmede hep KARIŞIK seçili gelir.
+  const tarihStr = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const bugun = () => tarihStr(new Date());
+  const TARIH_RE = /^\d{4}-\d{2}-\d{2}$/;
+  let seciliTarih = bugun(); // program her açılışta bugünle başlar
+
   function durumYukle() {
     const d = oku(KEY_DURUM);
     if (d && Array.isArray(d.sekmeler)) {
       d.sekmeler.forEach(s => {
         if (!Array.isArray(s.sepet)) s.sepet = [];
         if (!s.urunSecili || typeof s.urunSecili !== 'object') s.urunSecili = {};
+        if (!TARIH_RE.test(s.tarih || '')) s.tarih = bugun(); // eski sürümün siparişleri bugüne
       });
-      if (!d.sekmeler.some(s => s.id === d.aktifId)) d.aktifId = d.sekmeler.length ? d.sekmeler[0].id : null;
       return d;
     }
     return { sekmeler: [], aktifId: null };
   }
   let durum = durumYukle();
   const kaydet = () => yaz(KEY_DURUM, durum);
-  const aktif = () => durum.sekmeler.find(s => s.id === durum.aktifId) || null;
+  const gunSekmeleri = () => durum.sekmeler.filter(s => s.tarih === seciliTarih);
+  const aktif = () => gunSekmeleri().find(s => s.id === durum.aktifId) || null;
+  // Aktif sekme seçili tarihte değilse o tarihin ilk siparişine konumlanılır
+  function aktifDuzelt() {
+    if (aktif()) return;
+    const ilk = gunSekmeleri()[0];
+    durum.aktifId = ilk ? ilk.id : null;
+    if (ilk) ilk.markaId = KARISIK;
+  }
 
-  function yeniSekme() {
-    const carisiz = durum.sekmeler.find(x => !x.cari);
-    if (carisiz) {
-      sekmeyeGec(carisiz.id);
-      bilgi('Yeni Sipariş Açılamaz', '<p>Carisi seçilmemiş bir sipariş var.</p><p>Önce bu siparişe cari seçin.</p>');
+  // Sipariş Ekle: önce Cari Arama açılır. Cari seçilirse en sona yeni sekme açılıp ona geçilir;
+  // seçmeden dönülürse sekme açılmaz, en baştaki sekmeye konumlanılır.
+  async function siparisEkle() {
+    if (cariSecimSuruyor) return;
+    cariSecimSuruyor = true;
+    let c = null;
+    try {
+      c = await window.CariArama.sec({ seciliId: null });
+    } catch (e) {
+      bilgi('Cari Arama Açılamadı', '<p>' + esc(e && e.message ? e.message : 'Cari Arama açılamadı.') + '</p>');
+      return;
+    } finally {
+      cariSecimSuruyor = false;
+    }
+    if (!c) {
+      const ilk = gunSekmeleri()[0];
+      if (ilk) sekmeyeGec(ilk.id); else hepsiniCiz();
       return;
     }
-    const s = { id: uid(), cari: null, soforId: '', sofor: '', plaka: '', markaId: KARISIK, katId: null, urunSecili: {}, sepet: [], sepetSecili: null };
-    durum.sekmeler.push(s); // her zaman en sağa
+    const s = { id: uid(), tarih: seciliTarih, cari: { id: c.id, kod: c.kod, isim: c.isim, yer: cariYer(c) },
+      soforId: '', sofor: '', plaka: '', markaId: KARISIK, katId: null, urunSecili: {}, sepet: [], sepetSecili: null };
+    durum.sekmeler.push(s); // her zaman en sona
     durum.aktifId = s.id;
     kaydet();
     hepsiniCiz();
     const el = $('#sekmeler .sekme.aktif');
-    if (el) el.scrollIntoView({ inline: 'end', block: 'nearest' });
+    if (el) el.scrollIntoView({ block: 'nearest' });
   }
 
   // Sekmeye geçiş: marka her geçişte KARIŞIK olur
@@ -191,13 +217,12 @@
     kaydet();
     hepsiniCiz();
     const el = $('#sekmeler .sekme.aktif');
-    if (el) el.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+    if (el) el.scrollIntoView({ block: 'nearest' });
   }
 
-  // Sekmedeki × : cari seçilmemiş ve sepet boşsa sormadan, değilse onayla silinir
+  // Sekmedeki × : onay alınarak silinir (cari seçilmemiş ve sepet boşsa sormadan)
   async function sekmeSil(id) {
-    const l = durum.sekmeler;
-    const s = l.find(x => x.id === id);
+    const s = durum.sekmeler.find(x => x.id === id);
     if (!s) return;
     if (s.cari || s.sepet.length) {
       const ok = await onayla('Siparişi Sil',
@@ -205,11 +230,13 @@
         (s.sepet.length ? '<p>Sepette <b>' + s.sepet.length + '</b> kalem var.</p>' : '') + '<p>Emin misiniz?</p>', 'Sil', 'Vazgeç');
       if (!ok) return;
     }
-    const j = l.indexOf(s);
-    if (j < 0) return;
-    l.splice(j, 1);
+    const gun = gunSekmeleri();
+    const j = gun.indexOf(s);
+    const i = durum.sekmeler.indexOf(s);
+    if (i < 0) return;
+    durum.sekmeler.splice(i, 1);
     if (durum.aktifId === s.id) {
-      const komsu = l[j] || l[j - 1]; // sağdaki, yoksa soldaki sekmeye geçilir
+      const komsu = gun[j + 1] || gun[j - 1]; // sağdaki, yoksa soldaki sekmeye geçilir
       durum.aktifId = komsu ? komsu.id : null;
       if (komsu) komsu.markaId = KARISIK;
     }
@@ -218,31 +245,60 @@
     toast('Sipariş silindi.');
   }
 
+  // Aktif sekmeyi aynı tarihteki komşusuyla yer değiştirir
   function sekmeTasi(yon) {
-    const l = durum.sekmeler;
-    const i = l.findIndex(s => s.id === durum.aktifId);
+    const gun = gunSekmeleri();
+    const i = gun.findIndex(s => s.id === durum.aktifId);
     const j = i + yon;
-    if (i < 0 || j < 0 || j >= l.length) return; // + sekmesinin soluna geçemez
-    [l[i], l[j]] = [l[j], l[i]];
+    if (i < 0 || j < 0 || j >= gun.length) return;
+    const l = durum.sekmeler, a = l.indexOf(gun[i]), b = l.indexOf(gun[j]);
+    [l[a], l[b]] = [l[b], l[a]];
     kaydet();
     sekmeleriCiz();
-    const el = $('#sekmeler .sekme.aktif');
-    if (el) el.scrollIntoView({ inline: 'nearest', block: 'nearest' });
   }
 
   function sekmeleriCiz() {
-    const n = durum.sekmeler.length;
-    let html = '<div class="sekme sekme-arti" role="tab" data-arti title="Yeni sipariş" aria-label="Yeni sipariş">' + IKON.arti + '</div>';
-    durum.sekmeler.forEach((s, i) => {
+    const gun = gunSekmeleri();
+    const n = gun.length;
+    $('#sekmeler').hidden = !n;
+    $('#sekmeler').innerHTML = gun.map((s, i) => {
       const on = s.id === durum.aktifId;
-      html += '<div class="sekme' + (on ? ' aktif' : '') + '" role="tab" aria-selected="' + on + '" data-id="' + esc(s.id) + '">' +
+      const ad = s.cari ? s.cari.isim : 'Cari seçilmedi';
+      const yer = s.cari ? s.cari.yer : '';
+      return '<div class="sekme' + (on ? ' aktif' : '') + '" role="tab" aria-selected="' + on + '" data-id="' + esc(s.id) + '" title="' + esc(ad + (yer ? ' - ' + yer : '')) + '">' +
         (on ? '<button type="button" class="tasi" data-tasi="-1" title="Sola taşı" aria-label="Sola taşı"' + (i === 0 ? ' disabled' : '') + '>' + IKON.sol + '</button>' : '') +
-        '<span class="etiket">Yeni Sipariş</span>' +
+        '<span class="etiket"><span class="s-ad">' + esc(ad) + '</span><span class="s-yer">' + (yer ? esc(yer) : '&nbsp;') + '</span></span>' +
         (on ? '<button type="button" class="tasi" data-tasi="1" title="Sağa taşı" aria-label="Sağa taşı"' + (i === n - 1 ? ' disabled' : '') + '>' + IKON.sag + '</button>' : '') +
         '<button type="button" class="sekme-sil" data-sekme-sil title="Siparişi sil" aria-label="Siparişi sil">' + IKON.kucukX + '</button>' +
         '</div>';
-    });
-    $('#sekmeler').innerHTML = html;
+    }).join('');
+  }
+
+  // ---------- Tarih ----------
+  const GUNLER = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+  const tarihNesne = t => { const [y, m, d] = t.split('-').map(Number); return new Date(y, m - 1, d); };
+  function tarihYaz() {
+    const d = tarihNesne(seciliTarih);
+    $('#tarih').textContent = pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + '.' + d.getFullYear();
+    $('#gunAd').textContent = GUNLER[d.getDay()];
+    $('#tarihSec').value = seciliTarih;
+  }
+  function tarihSec(t) {
+    if (!TARIH_RE.test(t || '') || t === seciliTarih) { tarihYaz(); return; }
+    seciliTarih = t;
+    tarihYaz();
+    aktifDuzelt();
+    kaydet();
+    hepsiniCiz();
+  }
+  function gunKaydir(n) {
+    const d = tarihNesne(seciliTarih);
+    d.setDate(d.getDate() + n);
+    tarihSec(tarihStr(d));
+  }
+  function takvimAc() {
+    const inp = $('#tarihSec');
+    try { inp.showPicker(); } catch (e) { inp.focus(); inp.click(); }
   }
 
   // ===================================================================
@@ -309,14 +365,20 @@
     body.innerHTML = s.sepet.map(x =>
       '<tr data-id="' + esc(x.id) + '" class="' + (x.id === s.sepetSecili ? 'sel' : '') + (x.id === parlatId ? ' flash' : '') + '">' +
       '<td><div class="u-ad">' + esc(sepetAd(x)) + '</div>' + (x.katAd ? '<div class="u-kat">' + esc(x.katAd) + '</div>' : '') + '</td>' +
-      '<td class="num" data-adet>' + x.adet + ' <span class="adet-yazi">adet</span></td>' +
-      '<td class="act"><button type="button" class="icon-btn del" data-sil title="Satırı sil" aria-label="Satırı sil">' + IKON.sil + '</button></td></tr>').join('');
-    const toplam = s.sepet.reduce((t, x) => t + x.adet, 0);
-    $('#sepetBilgi').textContent = s.sepet.length ? s.sepet.length + ' kalem · ' + toplam + ' adet' : '';
+      '<td class="num adet-td"><div class="adet-hucre"><span class="adet-deger" data-adet><span class="adet-sayi">' + x.adet + '</span> <b class="adet-yazi">adet</b></span>' +
+      '<span class="arti-eksi"><button type="button" data-adim="1" title="Artır" aria-label="Artır">+</button>' +
+      '<button type="button" data-adim="-1" title="Azalt" aria-label="Azalt"' + (x.adet <= 1 ? ' disabled' : '') + '>&minus;</button></span></div></td>' +
+      '<td class="act"><button type="button" class="icon-btn del" data-sil title="Satırı sil" aria-label="Satırı sil">' + IKON.carpi + '</button></td></tr>').join('');
+    sepetBilgiYaz(s);
     if (parlatId) {
       const tr = body.querySelector('tr[data-id="' + CSS.escape(parlatId) + '"]');
       if (tr) tr.scrollIntoView({ block: 'nearest' });
     }
+  }
+
+  function sepetBilgiYaz(s) {
+    const toplam = s.sepet.reduce((t, x) => t + x.adet, 0);
+    $('#sepetBilgi').textContent = s.sepet.length ? s.sepet.length + ' kalem · ' + toplam + ' adet' : '';
   }
 
   function siparisCiz() {
@@ -386,17 +448,21 @@
   }
 
   // ---------- Adet penceresi ----------
-  let adetSonuc = null, adetIlk = '';
-  // İptal / Esc / geri tuşu: adet yazılmış ya da değiştirilmişse "kaydetmeden çıkılsın mı?" sorulur
+  let adetSonuc = null;
+  // İptal / Esc / geri tuşu: onay sorulmadan kapanır
   function adetIptalEt() {
-    const kapat = () => { adetSonuc = null; pencereKapat($('#dlgAdet')); };
-    if ($('#adetInput').value === adetIlk) { kapat(); return; }
-    onayla('Kaydedilmemiş Değişiklik', '<p>Girdiğiniz adet kaydedilmedi.</p><p>Kaydetmeden çıkmak istiyor musunuz?</p>',
-      'Kaydetmeden Çık', 'Vazgeç').then(ok => { if (ok) kapat(); else $('#adetInput').focus(); });
+    adetSonuc = null;
+    pencereKapat($('#dlgAdet'));
+  }
+  // + / - : saha boş ya da 0 iken 1 yazar; 1'in altına inmez, en fazla 9999
+  function adetAdim(n) {
+    const inp = $('#adetInput');
+    const v = Number(inp.value) || 0;
+    inp.value = v < 1 ? 1 : Math.min(9999, Math.max(1, v + n));
+    $('#adetHata').textContent = '';
   }
   function adetSor(urunAd, katAd, deger, tamam) {
     adetSonuc = tamam;
-    adetIlk = deger;
     $('#adetBaslik').textContent = deger ? 'Adet Değiştir' : 'Adet';
     $('#adetUrun').innerHTML = esc(urunAd) + (katAd ? '<small>' + esc(katAd) + '</small>' : '');
     $('#adetHata').textContent = '';
@@ -435,6 +501,7 @@
       if (!c) return; // vazgeçildi
       s.cari = { id: c.id, kod: c.kod, isim: c.isim, yer: cariYer(c) };
       kaydet();
+      sekmeleriCiz();
       if (aktif() === s) cariCiz(s);
     } catch (e) {
       bilgi('Cari Arama Açılamadı', '<p>' + esc(e && e.message ? e.message : 'Cari Arama açılamadı.') + '</p>');
@@ -555,7 +622,6 @@
 
     // Sipariş sekmeleri
     $('#sekmeler').addEventListener('click', e => {
-      if (e.target.closest('[data-arti]')) { yeniSekme(); return; }
       const sil = e.target.closest('[data-sekme-sil]');
       if (sil) { sekmeSil(sil.closest('.sekme[data-id]').dataset.id); return; }
       const t = e.target.closest('[data-tasi]');
@@ -563,6 +629,13 @@
       const sek = e.target.closest('.sekme[data-id]');
       if (sek && sek.dataset.id !== durum.aktifId) sekmeyeGec(sek.dataset.id);
     });
+
+    // Tarih: < > bir gün geri / ileri, tarihe dokununca takvim
+    $('#gunGeri').addEventListener('click', () => gunKaydir(-1));
+    $('#gunIleri').addEventListener('click', () => gunKaydir(1));
+    $('#tarihBtn').addEventListener('click', takvimAc);
+    $('#tarihSec').addEventListener('change', e => tarihSec(e.target.value));
+    $('#siparisEkle').addEventListener('click', siparisEkle);
 
     // Cari, şoför, plaka
     $('#cariSecBtn').addEventListener('click', cariSecimiAc);
@@ -646,12 +719,25 @@
         });
         return;
       }
+      // Adet +/- : 1'in altına inmez, en fazla 9999
+      const adim = e.target.closest('[data-adim]');
+      if (adim) {
+        sonDokunma = { anahtar: null, zaman: 0 };
+        const yeni = Math.min(9999, Math.max(1, x.adet + Number(adim.dataset.adim)));
+        if (yeni !== x.adet) {
+          x.adet = yeni;
+          tr.querySelector('.adet-sayi').textContent = yeni;
+          tr.querySelector('[data-adim="-1"]').disabled = yeni <= 1;
+          sepetBilgiYaz(s);
+        }
+      }
       if (s.sepetSecili !== x.id) {
         s.sepetSecili = x.id;
         $('#sepetBody').querySelectorAll('tr.sel').forEach(y => y.classList.remove('sel'));
         tr.classList.add('sel');
-        kaydet();
       }
+      kaydet();
+      if (adim) return;
       if (e.target.closest('[data-adet]') && ciftDokunma('s:' + x.id)) {
         adetSor(sepetAd(x), x.katAd, String(x.adet), adet => {
           x.adet = adet;
@@ -671,6 +757,10 @@
     });
     $('#adetForm').addEventListener('submit', e => { e.preventDefault(); adetOnayla(); });
     $('#adetIptal').addEventListener('click', adetIptalEt);
+    $('#dlgAdet .arti-eksi').addEventListener('click', e => {
+      const b = e.target.closest('[data-adim]');
+      if (b) adetAdim(Number(b.dataset.adim));
+    });
 
     // Onay penceresi
     $('#onayEvet').addEventListener('click', () => onayKapat(true));
@@ -687,7 +777,7 @@
       if ([KEY_MARKA, KEY_URUN, KEY_PERSONEL, KEY_GOREV, KEY_ARAC].includes(e.key)) { kaynakYukle(); siparisCiz(); }
     });
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') { tarihYaz(); yenile(); }
+      if (document.visibilityState === 'visible') yenile();
     });
 
     // Android geri tuşu
@@ -708,17 +798,13 @@
     if (ok) window.Capacitor.Plugins.App.exitApp();
   }
 
-  function tarihYaz() {
-    const d = new Date();
-    $('#tarih').textContent = pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + '.' + d.getFullYear();
-  }
-
   function baslat() {
     try { localStorage.removeItem(KEY_ESKI_AKTARILAN); } catch (e) { /* yok say */ }
     tarihYaz();
     if (!NATIVE) $('#apkLink').hidden = false;
     kaynakYukle();
     olaylariBagla();
+    aktifDuzelt();
     const s = aktif();
     if (s) { s.markaId = KARISIK; kaydet(); } // program açılışı da sekmeye geçiş sayılır
     hepsiniCiz();
