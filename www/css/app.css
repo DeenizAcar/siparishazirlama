@@ -10,7 +10,7 @@
   --primary-d: #173b5c;
   --head: #f2f5f8;
   --zebra: #f8fafc;
-  --sel: #d6e6fa;
+  --sel: #fff09a; /* konumlanılmış (seçili) satır: sarı şerit */
   --hover: #edf3fa;
   --red: #d32f2f;
   --green: #1d6f42;
@@ -205,8 +205,12 @@ table.grid { width: 100%; border-collapse: separate; border-spacing: 0; }
 .grid.selectable tbody tr { cursor: pointer; -webkit-user-select: none; user-select: none; }
 .grid.selectable tbody tr:hover td { background: var(--hover); }
 .grid tbody tr.sel td { background: var(--sel) !important; }
+.grid tbody tr.sel td:first-child { box-shadow: inset 4px 0 0 #f0b400; }
+.grid tbody tr.sel mark { background: #ffc83d; }
 .grid tbody tr.flash td { animation: flash .9s ease-out; }
-@keyframes flash { from { background: #fff1b8; } }
+@keyframes flash { from { background: #ffd43b; } }
+/* Basılı tutunca metin seçimi / menü açılmasın */
+#aramaBody, #urunBody, #sepetBody, #markaBody { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 
 /* Markalar tablosu: ilk kolon radio */
 .grid th.radio-th, .grid td.radio { width: 34px; padding-right: 0; text-align: center; vertical-align: middle; }

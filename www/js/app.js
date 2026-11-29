@@ -273,6 +273,8 @@
   function sepetCiz(s, parlatId) {
     const body = $('#sepetBody');
     $('#sepetBos').hidden = s.sepet.length > 0;
+    // Sepette satır varsa her zaman biri seçili olur
+    if (!s.sepet.some(x => x.id === s.sepetSecili)) s.sepetSecili = s.sepet.length ? s.sepet[0].id : null;
     body.innerHTML = s.sepet.map(x =>
       '<tr data-id="' + esc(x.id) + '" class="' + (x.id === s.sepetSecili ? 'sel' : '') + (x.id === parlatId ? ' flash' : '') + '">' +
       '<td><div class="u-ad">' + esc(x.ad) + '</div>' + (x.katAd ? '<div class="u-kat">' + esc(x.katAd) + '</div>' : '') + '</td>' +
@@ -322,9 +324,17 @@
   }
 
   // ---------- Adet penceresi ----------
-  let adetSonuc = null;
+  let adetSonuc = null, adetIlk = '';
+  // İptal / Esc / geri tuşu: adet yazılmış ya da değiştirilmişse "kaydetmeden çıkılsın mı?" sorulur
+  function adetIptalEt() {
+    const kapat = () => { adetSonuc = null; pencereKapat($('#dlgAdet')); };
+    if ($('#adetInput').value === adetIlk) { kapat(); return; }
+    onayla('Kaydedilmemiş Değişiklik', '<p>Girdiğiniz adet kaydedilmedi.</p><p>Kaydetmeden çıkmak istiyor musunuz?</p>',
+      'Kaydetmeden Çık', 'Vazgeç').then(ok => { if (ok) kapat(); else $('#adetInput').focus(); });
+  }
   function adetSor(urunAd, katAd, deger, tamam) {
     adetSonuc = tamam;
+    adetIlk = deger;
     $('#adetBaslik').textContent = deger ? 'Adet Değiştir' : 'Adet';
     $('#adetUrun').innerHTML = esc(urunAd) + (katAd ? '<small>' + esc(katAd) + '</small>' : '');
     $('#adetHata').textContent = '';
@@ -389,6 +399,7 @@
       if (anahtar === sonAnahtar) return;
       sonAnahtar = anahtar;
       arama.limit = SAYFA;
+      arama.seciliId = null; // arama sonucu değişince en üstteki sonuca konumlan
       aramaCiz();
       $('#aramaWrap').scrollTop = 0;
     };
@@ -454,6 +465,8 @@
     aramaBaslikCiz();
     const k = kelimeler();
     const liste = filtrele(k);
+    // Kural: listede her zaman bir satır seçili olur; seçili cari listede yoksa ilk satır seçilir
+    if (!liste.some(c => c.id === arama.seciliId)) arama.seciliId = liste.length ? liste[0].id : null;
     const toplam = kaynak.cariler.length;
     $('#sayac').textContent = (k.length ? liste.length + ' / ' + toplam : String(toplam)) + ' cari';
     $('#aramaBilgi').textContent = liste.length + ' kayıt listelendi · Seçmek için cariye çift dokunun';
@@ -657,7 +670,68 @@
   // ===================================================================
   // Olaylar
   // ===================================================================
+  // Satır üzerine basılı tutunca (yarım saniye) o satıra konumlanılır (seçilir)
+  let basiliTutmaZamani = 0, uzunBasilan = null;
+  function basiliTutmaBagla(govde, sec) {
+    let zamanlayici = null, bas = null, tr = null;
+    const iptal = () => { clearTimeout(zamanlayici); zamanlayici = null; };
+    govde.addEventListener('pointerdown', e => {
+      iptal();
+      if (e.button > 0 || e.target.closest('button')) return;
+      tr = e.target.closest('tr[data-id]');
+      if (!tr) return;
+      bas = { x: e.clientX, y: e.clientY };
+      zamanlayici = setTimeout(() => {
+        zamanlayici = null;
+        sec(tr);
+        sonDokunma = { anahtar: null, zaman: 0 };
+        uzunBasilan = tr;
+        basiliTutmaZamani = 0;
+        if (navigator.vibrate) try { navigator.vibrate(15); } catch (er) { /* yok say */ }
+      }, 500);
+    });
+    govde.addEventListener('pointermove', e => {
+      if (zamanlayici && bas && Math.hypot(e.clientX - bas.x, e.clientY - bas.y) > 10) iptal();
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => govde.addEventListener(t, iptal));
+    govde.addEventListener('pointerup', () => { if (uzunBasilan) basiliTutmaZamani = Date.now(); });
+    const wrap = govde.closest('.table-wrap');
+    if (wrap) wrap.addEventListener('scroll', iptal, { passive: true });
+    govde.addEventListener('contextmenu', e => { if (e.target.closest('tr[data-id]')) e.preventDefault(); });
+  }
+  function satirSecGoster(body, tr) {
+    body.querySelectorAll('tr.sel').forEach(x => x.classList.remove('sel'));
+    tr.classList.add('sel');
+  }
+
   function olaylariBagla() {
+    // Basılı tutma: cari, marka, ürün ve sepet listeleri
+    basiliTutmaBagla($('#aramaBody'), tr => { arama.seciliId = tr.dataset.id; satirSecGoster($('#aramaBody'), tr); });
+    basiliTutmaBagla($('#urunBody'), tr => {
+      const s = aktif(), kat = s && aktifKategori(s);
+      if (!kat) return;
+      s.urunSecili[kat.id] = tr.dataset.id;
+      satirSecGoster($('#urunBody'), tr);
+      kaydet();
+    });
+    basiliTutmaBagla($('#sepetBody'), tr => {
+      const s = aktif();
+      if (!s) return;
+      s.sepetSecili = tr.dataset.id;
+      satirSecGoster($('#sepetBody'), tr);
+      kaydet();
+    });
+    basiliTutmaBagla($('#markaBody'), tr => tr.click());
+    // Basılı tutup bırakınca aynı satıra gelen tıklama yutulur (çift dokunma sayılmasın);
+    // ondan sonraki her dokunuş normal çalışır
+    document.addEventListener('click', e => {
+      const tr = uzunBasilan;
+      uzunBasilan = null;
+      if (tr && e.target.closest('tr') === tr && !e.target.closest('button') && Date.now() - basiliTutmaZamani < 350) e.stopPropagation();
+    }, true);
+    // Web: sayfa kapatılırken / siteden çıkılırken tarayıcının çıkış onayı sorulur
+    if (!NATIVE) window.addEventListener('beforeunload', e => { e.preventDefault(); e.returnValue = ''; });
+
     // Sipariş sekmeleri
     $('#sekmeler').addEventListener('click', e => {
       if (e.target.closest('[data-arti]')) { yeniSekme(); return; }
@@ -731,11 +805,21 @@
       const x = s.sepet.find(y => y.id === tr.dataset.id);
       if (!x) return;
       if (e.target.closest('[data-sil]')) {
-        s.sepet = s.sepet.filter(y => y !== x);
-        s.sepetSecili = null;
-        kaydet();
-        sepetCiz(s);
-        toast(x.ad + ' sepetten silindi.');
+        onayla('Satır Sil', '<p><b>' + esc(x.ad) + '</b>' + (x.katAd ? ' (' + esc(x.katAd) + ')' : '') + ' · ' + x.adet +
+          ' adet sepetten silinecek.</p><p>Emin misiniz?</p>', 'Sil', 'Vazgeç').then(ok => {
+          if (!ok) return;
+          // Silinen satır seçiliyse bir alttakine (yoksa bir üsttekine) konumlan
+          const i = s.sepet.indexOf(x);
+          if (i < 0) return;
+          if (s.sepetSecili === x.id) {
+            const komsu = s.sepet[i + 1] || s.sepet[i - 1];
+            s.sepetSecili = komsu ? komsu.id : null;
+          }
+          s.sepet.splice(i, 1);
+          kaydet();
+          sepetCiz(s, s.sepetSecili);
+          toast(x.ad + ' sepetten silindi.');
+        });
         return;
       }
       if (s.sepetSecili !== x.id) {
@@ -762,7 +846,7 @@
       $('#adetHata').textContent = '';
     });
     $('#adetForm').addEventListener('submit', e => { e.preventDefault(); adetOnayla(); });
-    $('#adetIptal').addEventListener('click', () => { adetSonuc = null; pencereKapat($('#dlgAdet')); });
+    $('#adetIptal').addEventListener('click', adetIptalEt);
 
     // Onay penceresi
     $('#onayEvet').addEventListener('click', () => onayKapat(true));
@@ -822,6 +906,7 @@
     $('#sadeceTarif').addEventListener('change', e => {
       arama.sadeceTarif = e.target.checked;
       arama.limit = SAYFA;
+      arama.seciliId = null;
       aramaCiz();
       $('#aramaWrap').scrollTop = 0;
     });
@@ -863,7 +948,8 @@
     const d = acikPencereler[acikPencereler.length - 1];
     if (d) {
       if (d.id === 'dlgOnay') onayKapat(false);
-      else { if (d.id === 'dlgAdet') adetSonuc = null; pencereKapat(d); }
+      else if (d.id === 'dlgAdet') adetIptalEt();
+      else pencereKapat(d);
       return;
     }
     if (!NATIVE) return;
