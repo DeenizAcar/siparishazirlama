@@ -10,16 +10,22 @@ Cari, marka ve ürün seçerek sipariş sepeti hazırlama uygulaması. Hem web s
 - **Üst panel:** günün tarihi (`Tarih:`).
 - **Sekmeler:** en baştaki **+** sekmesi her dokunuşta en sağa yeni bir **Yeni Sipariş** sekmesi açar ve ona geçer.
   Aktif sekmenin iki yanındaki oklar sekmeyi sola / sağa taşır; + sekmesi taşınamaz, hiçbir sekme onun soluna geçemez.
+  Carisi seçilmemiş bir sipariş varken yeni sipariş açılamaz (o siparişe geçilir).
+  Her sekmedeki **×** siparişi siler: cari seçilmemiş ve sepet boşsa sormadan, değilse onay alarak.
 - **Sipariş sekmesi – üst panel:** `Cari :` (cari adı, alt satırda semt / ilçe / il) ve **Seç** düğmesi,
   altında şoför adı ve plaka sahaları. **Seç**, **Cari Arama programının kendisini** seçim modunda açar; cariye çift dokununca
   cari buraya gelir. Arama ekranı bu programda yazılmaz, Cari Arama'daki her değişiklik burada da geçerlidir
   (`www/js/cari-sec.js`, Cari Arama deposundaki `entegrasyon/` klasöründen `kur.mjs` ile kopyalanır).
 - **Sipariş sekmesi – alt panel:**
-  - **Markalar** (Markalar programındaki aktif markalar + en altta **KARIŞIK**), tek seçimli radio.
-  - **Ürünler**, Ürünler programındaki sekmelerle aynı sırada; ilk satır seçili gelir.
-    Ürüne çift dokununca adet penceresi açılır (en fazla 4 hane) ve ürün sepete atılır. Aynı ürün ikinci kez atılamaz.
-  - **Sepet:** ürün adı; ilk sekme dışındaki ürünlerde alt satırda sekme başlığı. Adede çift dokununca adet değiştirilir,
-    son kolondaki sil simgesi yalnızca aktif satırda görünür.
+  - **Markalar:** en üstte **KARIŞIK**, altında Markalar programındaki aktif markalar; tek seçimli radio.
+    Yeni sekmede, sekmeler arası her geçişte ve program açılışında **KARIŞIK** seçili gelir.
+    Sığmayan marka adı `...` ile kısaltılır.
+  - **Ürünler**, Ürünler programındaki sekmelerle aynı sırada (altında ürün olmayan sekmeler gösterilmez); ilk satır seçili gelir.
+    Ürüne çift dokununca adet penceresi açılır (en fazla 4 hane) ve ürün sepete atılır.
+    Aynı ürün aynı markayla ikinci kez atılamaz.
+  - **Sepet:** ürün adı (KARIŞIK dışında bir marka seçiliyken atıldıysa `Ürün - Marka`); ilk sekme dışındaki ürünlerde
+    alt satırda sekme başlığı; adet `5 adet` şeklinde. Adede çift dokununca adet değiştirilir,
+    son kolondaki sil simgesi yalnızca aktif satırda görünür ve onay alarak siler.
 
 Açık siparişler cihazda saklanır; uygulama kapanıp açılınca kaldığı yerden devam eder.
 

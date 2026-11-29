@@ -127,7 +127,8 @@
   // Sipariş sekmeleri
   // ===================================================================
   // sekme: { id, cari: {id, kod, isim, yer} | null, sofor, plaka, markaId, katId, urunSecili: {katId: urunId},
-  //          sepet: [{ id, urunId, katId, ad, katAd, adet }], sepetSecili }
+  //          sepet: [{ id, urunId, katId, ad, katAd, markaId?, markaAd?, adet }], sepetSecili }
+  // Marka: sekmeye geçildiğinde / yeni sekmede hep KARIŞIK seçili gelir.
   function durumYukle() {
     const d = oku(KEY_DURUM);
     if (d && Array.isArray(d.sekmeler)) {
@@ -145,13 +146,55 @@
   const aktif = () => durum.sekmeler.find(s => s.id === durum.aktifId) || null;
 
   function yeniSekme() {
-    const s = { id: uid(), cari: null, sofor: '', plaka: '', markaId: null, katId: null, urunSecili: {}, sepet: [], sepetSecili: null };
+    const carisiz = durum.sekmeler.find(x => !x.cari);
+    if (carisiz) {
+      sekmeyeGec(carisiz.id);
+      bilgi('Yeni Sipariş Açılamaz', '<p>Carisi seçilmemiş bir sipariş var.</p><p>Önce bu siparişe cari seçin.</p>');
+      return;
+    }
+    const s = { id: uid(), cari: null, sofor: '', plaka: '', markaId: KARISIK, katId: null, urunSecili: {}, sepet: [], sepetSecili: null };
     durum.sekmeler.push(s); // her zaman en sağa
     durum.aktifId = s.id;
     kaydet();
     hepsiniCiz();
     const el = $('#sekmeler .sekme.aktif');
     if (el) el.scrollIntoView({ inline: 'end', block: 'nearest' });
+  }
+
+  // Sekmeye geçiş: marka her geçişte KARIŞIK olur
+  function sekmeyeGec(id) {
+    const s = durum.sekmeler.find(x => x.id === id);
+    if (!s) return;
+    durum.aktifId = id;
+    s.markaId = KARISIK;
+    kaydet();
+    hepsiniCiz();
+    const el = $('#sekmeler .sekme.aktif');
+    if (el) el.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+  }
+
+  // Sekmedeki × : cari seçilmemiş ve sepet boşsa sormadan, değilse onayla silinir
+  async function sekmeSil(id) {
+    const l = durum.sekmeler;
+    const s = l.find(x => x.id === id);
+    if (!s) return;
+    if (s.cari || s.sepet.length) {
+      const ok = await onayla('Siparişi Sil',
+        '<p>' + (s.cari ? '<b>' + esc(s.cari.isim) + '</b> carisinin siparişi' : 'Bu sipariş') + ' silinecek.</p>' +
+        (s.sepet.length ? '<p>Sepette <b>' + s.sepet.length + '</b> kalem var.</p>' : '') + '<p>Emin misiniz?</p>', 'Sil', 'Vazgeç');
+      if (!ok) return;
+    }
+    const j = l.indexOf(s);
+    if (j < 0) return;
+    l.splice(j, 1);
+    if (durum.aktifId === s.id) {
+      const komsu = l[j] || l[j - 1]; // sağdaki, yoksa soldaki sekmeye geçilir
+      durum.aktifId = komsu ? komsu.id : null;
+      if (komsu) komsu.markaId = KARISIK;
+    }
+    kaydet();
+    hepsiniCiz();
+    toast('Sipariş silindi.');
   }
 
   function sekmeTasi(yon) {
@@ -175,6 +218,7 @@
         (on ? '<button type="button" class="tasi" data-tasi="-1" title="Sola taşı" aria-label="Sola taşı"' + (i === 0 ? ' disabled' : '') + '>' + IKON.sol + '</button>' : '') +
         '<span class="etiket">Yeni Sipariş</span>' +
         (on ? '<button type="button" class="tasi" data-tasi="1" title="Sağa taşı" aria-label="Sağa taşı"' + (i === n - 1 ? ' disabled' : '') + '>' + IKON.sag + '</button>' : '') +
+        '<button type="button" class="sekme-sil" data-sekme-sil title="Siparişi sil" aria-label="Siparişi sil">' + IKON.kucukX + '</button>' +
         '</div>';
     });
     $('#sekmeler').innerHTML = html;
@@ -195,32 +239,34 @@
   }
 
   function markaCiz(s) {
-    const satirlar = kaynak.markalar.map(m => ({ id: m.id, ad: m.ad })).concat([{ id: KARISIK, ad: 'KARIŞIK' }]);
+    const satirlar = [{ id: KARISIK, ad: 'KARIŞIK' }].concat(kaynak.markalar.map(m => ({ id: m.id, ad: m.ad })));
+    if (!satirlar.some(m => m.id === s.markaId)) s.markaId = KARISIK;
     $('#markaBody').innerHTML = satirlar.map(m => {
       const on = s.markaId === m.id;
       return '<tr data-id="' + esc(m.id) + '" class="' + (on ? 'sel' : '') + (m.id === KARISIK ? ' karisik' : '') + '">' +
         '<td class="radio"><input type="radio" name="marka" tabindex="-1" aria-label="' + esc(m.ad) + '"' + (on ? ' checked' : '') + '></td>' +
-        '<td>' + esc(m.ad) + '</td></tr>';
+        '<td class="m-ad" title="' + esc(m.ad) + '">' + esc(m.ad) + '</td></tr>';
     }).join('');
   }
 
+  // Altında ürün tanımlı olmayan ürün sekmeleri gösterilmez
+  const urunluKategoriler = () => kaynak.kategoriler.filter(k => k.urunler.length);
   function aktifKategori(s) {
-    const l = kaynak.kategoriler;
+    const l = urunluKategoriler();
     return l.find(k => k.id === s.katId) || l[0] || null;
   }
 
   function urunCiz(s) {
     const kat = aktifKategori(s);
-    $('#katSekmeler').innerHTML = kaynak.kategoriler.map(k =>
+    const kats = urunluKategoriler();
+    $('#katSekmeler').innerHTML = kats.map(k =>
       '<button type="button" class="kat-sekme' + (kat && k.id === kat.id ? ' aktif' : '') + '" role="tab" data-kat="' + esc(k.id) + '">' + esc(k.ad) + '</button>').join('');
-    $('#katSekmeler').hidden = !kaynak.kategoriler.length;
+    $('#katSekmeler').hidden = !kats.length;
     const bos = $('#urunBos');
     if (!kat || !kat.urunler.length) {
       $('#urunBody').innerHTML = '';
       bos.hidden = false;
-      bos.innerHTML = !kaynak.kategoriler.length
-        ? 'Ürün bulunamadı.<br><small>' + esc(kaynakNotu('urun')) + '</small>'
-        : 'Bu sekmede ürün yok.';
+      bos.innerHTML = 'Ürün bulunamadı.<br><small>' + esc(kaynakNotu('urun')) + '</small>';
       return;
     }
     bos.hidden = true;
@@ -231,6 +277,9 @@
       '<tr data-id="' + esc(u.id) + '"' + (u.id === secili ? ' class="sel"' : '') + '><td>' + esc(u.ad) + '</td></tr>').join('');
   }
 
+  // Sepetteki ad: KARIŞIK dışında bir marka seçiliyken atıldıysa "Ürün - Marka"
+  const sepetAd = x => x.markaAd ? x.ad + ' - ' + x.markaAd : x.ad;
+
   function sepetCiz(s, parlatId) {
     const body = $('#sepetBody');
     $('#sepetBos').hidden = s.sepet.length > 0;
@@ -238,8 +287,8 @@
     if (!s.sepet.some(x => x.id === s.sepetSecili)) s.sepetSecili = s.sepet.length ? s.sepet[0].id : null;
     body.innerHTML = s.sepet.map(x =>
       '<tr data-id="' + esc(x.id) + '" class="' + (x.id === s.sepetSecili ? 'sel' : '') + (x.id === parlatId ? ' flash' : '') + '">' +
-      '<td><div class="u-ad">' + esc(x.ad) + '</div>' + (x.katAd ? '<div class="u-kat">' + esc(x.katAd) + '</div>' : '') + '</td>' +
-      '<td class="num" data-adet>' + x.adet + '</td>' +
+      '<td><div class="u-ad">' + esc(sepetAd(x)) + '</div>' + (x.katAd ? '<div class="u-kat">' + esc(x.katAd) + '</div>' : '') + '</td>' +
+      '<td class="num" data-adet>' + x.adet + ' <span class="adet-yazi">adet</span></td>' +
       '<td class="act"><button type="button" class="icon-btn del" data-sil title="Satırı sil" aria-label="Satırı sil">' + IKON.sil + '</button></td></tr>').join('');
     const toplam = s.sepet.reduce((t, x) => t + x.adet, 0);
     $('#sepetBilgi').textContent = s.sepet.length ? s.sepet.length + ' kalem · ' + toplam + ' adet' : '';
@@ -266,17 +315,22 @@
 
   // ---------- Sepet ----------
   function sepeteAt(s, kat, urun) {
-    const var_ = s.sepet.find(x => x.urunId === urun.id);
+    const marka = s.markaId && s.markaId !== KARISIK ? kaynak.markalar.find(m => m.id === s.markaId) : null;
+    const markaId = marka ? marka.id : null;
+    // Aynı ürün aynı markayla sepette varsa tekrar eklenmez (farklı markayla eklenebilir)
+    const var_ = s.sepet.find(x => x.urunId === urun.id && (x.markaId || null) === markaId);
     if (var_) {
       s.sepetSecili = var_.id;
       sepetCiz(s, var_.id);
       kaydet();
-      bilgi('Uyarı', '<p><b>' + esc(urun.ad) + '</b> sepette zaten var.</p><p>Adedi değiştirmek için sepetteki adede çift dokunun.</p>');
+      bilgi('Uyarı', '<p><b>' + esc(sepetAd(var_)) + '</b> sepette zaten var.</p><p>Adedi değiştirmek için sepetteki adede çift dokunun.</p>');
       return;
     }
-    adetSor(urun.ad, kat.ad, '', adet => {
-      const ilk = kaynak.kategoriler[0];
+    const yeniAd = marka ? urun.ad + ' - ' + marka.ad : urun.ad;
+    adetSor(yeniAd, kat.ad, '', adet => {
+      const ilk = urunluKategoriler()[0];
       const x = { id: uid(), urunId: urun.id, katId: kat.id, ad: urun.ad, katAd: ilk && ilk.id === kat.id ? '' : kat.ad, adet };
+      if (marka) { x.markaId = marka.id; x.markaAd = marka.ad; }
       s.sepet.push(x);
       s.sepetSecili = x.id;
       kaydet();
@@ -455,14 +509,12 @@
     // Sipariş sekmeleri
     $('#sekmeler').addEventListener('click', e => {
       if (e.target.closest('[data-arti]')) { yeniSekme(); return; }
+      const sil = e.target.closest('[data-sekme-sil]');
+      if (sil) { sekmeSil(sil.closest('.sekme[data-id]').dataset.id); return; }
       const t = e.target.closest('[data-tasi]');
       if (t) { sekmeTasi(Number(t.dataset.tasi)); return; }
       const sek = e.target.closest('.sekme[data-id]');
-      if (sek && sek.dataset.id !== durum.aktifId) {
-        durum.aktifId = sek.dataset.id;
-        kaydet();
-        hepsiniCiz();
-      }
+      if (sek && sek.dataset.id !== durum.aktifId) sekmeyeGec(sek.dataset.id);
     });
 
     // Cari, şoför, plaka
@@ -525,7 +577,7 @@
       const x = s.sepet.find(y => y.id === tr.dataset.id);
       if (!x) return;
       if (e.target.closest('[data-sil]')) {
-        onayla('Satır Sil', '<p><b>' + esc(x.ad) + '</b>' + (x.katAd ? ' (' + esc(x.katAd) + ')' : '') + ' · ' + x.adet +
+        onayla('Satır Sil', '<p><b>' + esc(sepetAd(x)) + '</b>' + (x.katAd ? ' (' + esc(x.katAd) + ')' : '') + ' · ' + x.adet +
           ' adet sepetten silinecek.</p><p>Emin misiniz?</p>', 'Sil', 'Vazgeç').then(ok => {
           if (!ok) return;
           // Silinen satır seçiliyse bir alttakine (yoksa bir üsttekine) konumlan
@@ -538,7 +590,7 @@
           s.sepet.splice(i, 1);
           kaydet();
           sepetCiz(s, s.sepetSecili);
-          toast(x.ad + ' sepetten silindi.');
+          toast(sepetAd(x) + ' sepetten silindi.');
         });
         return;
       }
@@ -549,7 +601,7 @@
         kaydet();
       }
       if (e.target.closest('[data-adet]') && ciftDokunma('s:' + x.id)) {
-        adetSor(x.ad, x.katAd, String(x.adet), adet => {
+        adetSor(sepetAd(x), x.katAd, String(x.adet), adet => {
           x.adet = adet;
           kaydet();
           sepetCiz(s, x.id);
@@ -615,6 +667,8 @@
     if (!NATIVE) $('#apkLink').hidden = false;
     kaynakYukle();
     olaylariBagla();
+    const s = aktif();
+    if (s) { s.markaId = KARISIK; kaydet(); } // program açılışı da sekmeye geçiş sayılır
     hepsiniCiz();
     if (NATIVE) yenile();
   }
