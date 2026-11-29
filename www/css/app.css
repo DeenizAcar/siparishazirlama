@@ -87,7 +87,7 @@ button { font: inherit; }
   overflow-y: auto;
 }
 .sekme {
-  flex: none;
+  flex: 1 1 100%;
   display: flex;
   align-items: center;
   max-width: 100%;
@@ -101,8 +101,8 @@ button { font: inherit; }
   -webkit-user-select: none; user-select: none;
 }
 .sekme:hover { background: #f6f8fb; }
-.sekme.aktif { background: #fff; color: var(--primary); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); padding-left: 2px; }
-.sekme .etiket { display: flex; flex-direction: column; min-width: 0; max-width: 230px; padding: 0 2px; line-height: 1.2; }
+.sekme.aktif { background: #fff; color: var(--primary); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+.sekme .etiket { display: flex; flex-direction: column; flex: 1; min-width: 0; padding: 0 2px; line-height: 1.2; }
 .sekme .s-ad { font-weight: 700; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sekme .s-yer { font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sekme-sil {
@@ -135,16 +135,6 @@ button { font: inherit; }
 }
 .satir { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .lbl { font-weight: 700; color: #3a4958; white-space: nowrap; }
-.cari-satir .lbl { width: 54px; flex: none; }
-.cari-kutu {
-  flex: 1; min-width: 0; min-height: 42px;
-  border: 1px solid var(--line-strong); border-radius: 7px; background: #fbfcfd;
-  padding: 3px 9px; display: flex; flex-direction: column; justify-content: center;
-}
-.cari-kutu .ad { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cari-kutu .yer { font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cari-kutu .yok { color: var(--muted); font-style: italic; }
-.sec-btn { flex: none; padding: 7px 10px; }
 .alan { display: flex; align-items: center; gap: 8px; flex: 1 1 0; min-width: 0; }
 .alan .lbl { width: 54px; flex: none; }
 .alan.plaka { flex: 0 1 230px; }
@@ -247,7 +237,7 @@ table.grid { width: 100%; border-collapse: separate; border-spacing: 0; }
 #sepetTable td.num { font-weight: 700; font-size: 15px; min-width: 56px; padding-top: 2px; padding-bottom: 2px; }
 #sepetTable .adet-hucre { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
 #sepetTable .adet-yazi { font-weight: 700; font-size: 13px; }
-#sepetTable tbody tr:not(.sel) .del { visibility: hidden; }
+#sepetTable tbody tr:not(.sel) .del, #sepetTable tbody tr:not(.sel) .arti-eksi { visibility: hidden; }
 
 .empty { padding: 24px 16px; text-align: center; color: var(--muted); }
 .liste-bilgi { flex: none; font-size: 13px; color: var(--muted); padding: 3px 10px; background: var(--head); border-top: 1px solid var(--line); }
@@ -303,14 +293,13 @@ dialog::backdrop { background: rgba(15, 25, 35, .45); }
   .apk-link .uzun { display: none; }
   .apk-link .kisa { display: inline; }
   .tarih-btn .gun-ad { display: none; }
-  .sekme .etiket { max-width: 150px; }
   .grid { font-size: 13px; }
   .grid th { font-size: 11px; padding: 6px 5px; }
   .grid td { padding: 5px; }
   .siparis { padding: 6px; gap: 6px; }
 }
 @media (max-width: 480px) {
-  .alan .lbl, .cari-satir .lbl { width: 48px; }
+  .alan .lbl { width: 48px; }
   .alan.plaka { flex-basis: 100%; }
   .alan.plaka .lbl { width: 48px; }
 }
@@ -324,13 +313,10 @@ dialog::backdrop { background: rgba(15, 25, 35, .45); }
   .sekme { min-height: 32px; }
   .siparis { padding: 5px; gap: 5px; }
   .ust-panel { flex-direction: row; flex-wrap: wrap; padding: 5px 8px; gap: 5px 12px; }
-  .ust-panel .cari-satir { flex: 1 1 320px; }
-  .ust-panel .satir:not(.cari-satir) { flex: 1 1 320px; flex-wrap: nowrap; }
+  .ust-panel .satir { flex: 1 1 320px; flex-wrap: nowrap; }
   .alan .lbl { width: auto; }
   .alan.plaka { flex: 0 1 190px; }
-  .cari-kutu { min-height: 36px; padding: 1px 8px; }
   .alan select { padding: 5px 8px; font-size: 14px; }
-  .sec-btn { padding: 5px 10px; }
   .grid th { padding: 4px 6px; }
   .grid td { padding: 4px 6px; }
   .dlg-head { padding: 7px 12px; font-size: 15px; }

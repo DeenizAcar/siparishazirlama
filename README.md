@@ -12,24 +12,22 @@ Cari, marka ve ürün seçerek sipariş sepeti hazırlama uygulaması. Hem web s
   Aşağıda yalnızca o tarihte hazırlanan siparişler gösterilir (o tarihte sipariş yoksa sekmeler satırı görünmez).
 - **Sipariş Ekle:** Cari Arama açılır. Cari seçilirse en sona yeni bir sekme açılır ve ona geçilir;
   seçmeden dönülürse sekme açılmaz, en baştaki sekmeye konumlanılır. Yeni sipariş seçili tarihe kaydedilir.
-- **Sekmeler:** ekran genişliğince satır satır alt alta dizilir. Başlık iki satırdır: cari adı, altında semt / ilçe / il.
-  Aktif sekmenin iki yanındaki oklar sekmeyi sola / sağa taşır. Her sekmedeki **×** siparişi onay alarak siler.
-- **Sipariş sekmesi – üst panel:** `Cari :` (cari adı, alt satırda semt / ilçe / il) ve **Seç** düğmesi,
-  altında **Şoför** ve **Plaka** seçim kutuları (Teslim Formu ile aynı: Şoför = Personel'de aktif ve görevi Şoför olanlar,
-  Plaka = Araçlar'da Sevkiyat Aracı işaretli olanlar). **Seç**, **Cari Arama programının kendisini** seçim modunda açar; cariye çift dokununca
-  cari buraya gelir. Arama ekranı bu programda yazılmaz, Cari Arama'daki her değişiklik burada da geçerlidir
-  (`www/js/cari-sec.js`, Cari Arama deposundaki `entegrasyon/` klasöründen `kur.mjs` ile kopyalanır).
+- **Sekmeler:** her satırda bir sekme, ekran genişliğince alt alta dizilir. Başlık iki satırdır: cari adı, altında semt / ilçe / il.
+  Aktif sekmenin sağındaki ˄ ˅ okları sekmeyi yukarı / aşağı taşır. Her sekmedeki **×** siparişi onay alarak siler.
+- **Sipariş sekmesi – üst panel:** **Şoför** ve **Plaka** seçim kutuları (Teslim Formu ile aynı: Şoför = Personel'de aktif ve görevi Şoför olanlar,
+  Plaka = Araçlar'da Sevkiyat Aracı işaretli olanlar). Cari sekme başlığında yazar; cari seçimi **Sipariş Ekle** ile yapılır
+  (Cari Arama programının kendisi açılır, `www/js/cari-sec.js`, Cari Arama deposundaki `entegrasyon/` klasöründen `kur.mjs` ile kopyalanır).
 - **Sipariş sekmesi – alt panel:**
   - **Markalar:** en üstte **KARIŞIK**, altında Markalar programındaki aktif markalar; tek seçimli radio.
     Yeni sekmede, sekmeler arası her geçişte ve program açılışında **KARIŞIK** seçili gelir.
     Sığmayan marka adı `...` ile kısaltılır.
-  - **Ürünler**, Ürünler programındaki sekmelerle aynı sırada (altında ürün olmayan sekmeler gösterilmez); ilk satır seçili gelir.
+  - **Ürünler**, Ürünler programındaki sekmelerle aynı sırada (altında ürün olmayan sekmeler gösterilmez); ürün sekmeleri arasında geçince geçilen sekmenin en üstteki ürünü seçili gelir.
     Ürüne çift dokununca adet penceresi açılır (en fazla 4 hane) ve ürün sepete atılır.
     Adet penceresinde sahanın sağında üst üste **+ / −** vardır: saha boş ya da 0 iken 1 yazar, 1'in altına inmez.
     **İptal** (ve Esc / geri tuşu) onay sormadan kapatır.
     Aynı ürün aynı markayla ikinci kez atılamaz.
   - **Sepet:** ürün adı (KARIŞIK dışında bir marka seçiliyken atıldıysa `Ürün - Marka`); ilk sekme dışındaki ürünlerde
-    alt satırda sekme başlığı; adet `5 **adet**` şeklinde, sağında üst üste **+ / −** (1'in altına inmez).
+    alt satırda sekme başlığı; adet `5 **adet**` şeklinde, sağında üst üste **+ / −** (1'in altına inmez; yalnızca aktif satırda görünür).
     Adede çift dokununca adet penceresi açılır. Son kolondaki kırmızı **×** yalnızca aktif satırda görünür ve onay alarak siler.
 
 Açık siparişler cihazda saklanır; uygulama kapanıp açılınca kaldığı yerden devam eder.

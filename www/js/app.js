@@ -50,8 +50,8 @@
   }
 
   const IKON = {
-    sol: '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M15 4 7 12l8 8" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    sag: '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="m9 4 8 8-8 8" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    yukari: '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 15l8-8 8 8" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    asagi: '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9l8 8 8-8" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     carpi: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>',
     kucukX: '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="#000" stroke-width="3.2" stroke-linecap="round"/></svg>'
   };
@@ -245,7 +245,7 @@
     toast('Sipariş silindi.');
   }
 
-  // Aktif sekmeyi aynı tarihteki komşusuyla yer değiştirir
+  // Aktif sekmeyi aynı tarihteki üst / alt komşusuyla yer değiştirir
   function sekmeTasi(yon) {
     const gun = gunSekmeleri();
     const i = gun.findIndex(s => s.id === durum.aktifId);
@@ -266,9 +266,9 @@
       const ad = s.cari ? s.cari.isim : 'Cari seçilmedi';
       const yer = s.cari ? s.cari.yer : '';
       return '<div class="sekme' + (on ? ' aktif' : '') + '" role="tab" aria-selected="' + on + '" data-id="' + esc(s.id) + '" title="' + esc(ad + (yer ? ' - ' + yer : '')) + '">' +
-        (on ? '<button type="button" class="tasi" data-tasi="-1" title="Sola taşı" aria-label="Sola taşı"' + (i === 0 ? ' disabled' : '') + '>' + IKON.sol + '</button>' : '') +
         '<span class="etiket"><span class="s-ad">' + esc(ad) + '</span><span class="s-yer">' + (yer ? esc(yer) : '&nbsp;') + '</span></span>' +
-        (on ? '<button type="button" class="tasi" data-tasi="1" title="Sağa taşı" aria-label="Sağa taşı"' + (i === n - 1 ? ' disabled' : '') + '>' + IKON.sag + '</button>' : '') +
+        (on ? '<button type="button" class="tasi" data-tasi="-1" title="Yukarı taşı" aria-label="Yukarı taşı"' + (i === 0 ? ' disabled' : '') + '>' + IKON.yukari + '</button>' +
+          '<button type="button" class="tasi" data-tasi="1" title="Aşağı taşı" aria-label="Aşağı taşı"' + (i === n - 1 ? ' disabled' : '') + '>' + IKON.asagi + '</button>' : '') +
         '<button type="button" class="sekme-sil" data-sekme-sil title="Siparişi sil" aria-label="Siparişi sil">' + IKON.kucukX + '</button>' +
         '</div>';
     }).join('');
@@ -306,13 +306,6 @@
   // ===================================================================
   function cariYer(c) {
     return [c.semt, c.ilce, c.il].filter(Boolean).join(' / ');
-  }
-
-  function cariCiz(s) {
-    const k = $('#cariKutu');
-    k.innerHTML = s.cari
-      ? '<div class="ad">' + esc(s.cari.isim) + '</div>' + (s.cari.yer ? '<div class="yer">' + esc(s.cari.yer) + '</div>' : '')
-      : '<span class="yok">Cari seçilmedi</span>';
   }
 
   function markaCiz(s) {
@@ -386,7 +379,6 @@
     $('#bosEkran').hidden = !!s;
     $('#siparis').hidden = !s;
     if (!s) return;
-    cariCiz(s);
     soforPlakaCiz(s);
     markaCiz(s);
     urunCiz(s);
@@ -492,23 +484,6 @@
   // değişiklik buraya kendiliğinden yansır. Bkz. js/cari-sec.js (cariarama/entegrasyon).
   // ===================================================================
   let cariSecimSuruyor = false;
-  async function cariSecimiAc() {
-    const s = aktif();
-    if (!s || cariSecimSuruyor) return;
-    cariSecimSuruyor = true;
-    try {
-      const c = await window.CariArama.sec({ seciliId: s.cari ? s.cari.id : null });
-      if (!c) return; // vazgeçildi
-      s.cari = { id: c.id, kod: c.kod, isim: c.isim, yer: cariYer(c) };
-      kaydet();
-      sekmeleriCiz();
-      if (aktif() === s) cariCiz(s);
-    } catch (e) {
-      bilgi('Cari Arama Açılamadı', '<p>' + esc(e && e.message ? e.message : 'Cari Arama açılamadı.') + '</p>');
-    } finally {
-      cariSecimSuruyor = false;
-    }
-  }
 
   // ===================================================================
   // Pencereler, bildirim
@@ -637,8 +612,7 @@
     $('#tarihSec').addEventListener('change', e => tarihSec(e.target.value));
     $('#siparisEkle').addEventListener('click', siparisEkle);
 
-    // Cari, şoför, plaka
-    $('#cariSecBtn').addEventListener('click', cariSecimiAc);
+    // Şoför, plaka
     $('#sofor').addEventListener('change', e => {
       const s = aktif();
       if (!s) return;
@@ -672,6 +646,7 @@
       const s = aktif();
       if (!b || !s || b.dataset.kat === s.katId) return;
       s.katId = b.dataset.kat;
+      delete s.urunSecili[s.katId]; // geçilen sekmede en üstteki ürün seçili gelir
       kaydet();
       urunCiz(s);
       $('#urunWrap').scrollTop = 0;
