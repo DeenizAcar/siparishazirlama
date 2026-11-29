@@ -9,7 +9,7 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 /**
- * Cari Arama, Markalar ve Ürünler uygulamalarının verilerini okur
+ * Markalar, Ürünler, Personel ve Araçlar uygulamalarının verilerini okur
  * (o uygulamalardaki VeriPaylasim sağlayıcısı üzerinden).
  * durum: "tamam" (veri null olabilir), "yok" (uygulama kurulu değil / eski sürüm), "izin" (izin verilmedi)
  */
@@ -20,7 +20,8 @@ public class KaynakPlugin extends Plugin {
     public void oku(PluginCall call) {
         String yetki = call.getString("yetki", "");
         JSObject sonuc = new JSObject();
-        if (!yetki.endsWith(".paylasim")) {
+        // Yalnızca bilinen kardeş uygulamaların paylaşım adresleri
+        if (!(yetki.endsWith(".paylasim") || yetki.equals("com.deenizacar.personel.puantaj"))) {
             call.reject("Geçersiz kaynak");
             return;
         }

@@ -143,12 +143,11 @@ button { font: inherit; }
 .alan .lbl { width: 54px; flex: none; }
 .alan.plaka { flex: 0 1 230px; }
 .alan.plaka .lbl { width: auto; }
-.alan input {
+.alan select {
   flex: 1; min-width: 0; width: 100%; font: inherit; font-size: 15px; color: var(--text);
   padding: 7px 9px; border: 1px solid var(--line-strong); border-radius: 7px; background: #fff;
 }
-.alan.plaka input { text-transform: uppercase; }
-.alan input:focus { outline: 2px solid rgba(31, 78, 121, .35); border-color: var(--primary); }
+.alan select:focus { outline: 2px solid rgba(31, 78, 121, .35); border-color: var(--primary); }
 
 .alt-panel {
   flex: 1; min-height: 0;
@@ -280,7 +279,7 @@ dialog::backdrop { background: rgba(15, 25, 35, .45); }
   .satir { flex-wrap: wrap; }
   .alan.plaka { flex: 1 1 0; }
   .alan.plaka .lbl { width: auto; }
-  .alan input { font-size: 14px; padding: 6px 8px; }
+  .alan select { font-size: 14px; padding: 6px 8px; }
   .apk-link .uzun { display: none; }
   .apk-link .kisa { display: inline; }
   .grid { font-size: 13px; }
@@ -308,7 +307,7 @@ dialog::backdrop { background: rgba(15, 25, 35, .45); }
   .alan .lbl { width: auto; }
   .alan.plaka { flex: 0 1 190px; }
   .cari-kutu { min-height: 36px; padding: 1px 8px; }
-  .alan input { padding: 5px 8px; font-size: 14px; }
+  .alan select { padding: 5px 8px; font-size: 14px; }
   .sec-btn { padding: 5px 10px; }
   .grid th { padding: 4px 6px; }
   .grid td { padding: 4px 6px; }

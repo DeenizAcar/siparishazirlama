@@ -7,6 +7,9 @@
   const KEY_ESKI_AKTARILAN = 'siparis.aktarilan.v1'; // eski sürümlerin Excel aktarımı (artık kullanılmaz, silinir)
   // Diğer programların kayıtları (web'de aynı adreste: deenizacar.github.io)
   const KEY_MARKA = 'mk_marka';              // Markalar:    [{ id, ad, pasif }]
+  const KEY_PERSONEL = 'ps_personel';        // Personel:    [{ id, ad, gorevId, pasif }]
+  const KEY_GOREV = 'ps_gorev';              // Personel:    [{ id, ad }]
+  const KEY_ARAC = 'ar_arac';                // Araçlar:     [{ id, plaka, sevkiyat }]
   const KEY_URUN = 'urunler:katalog';        // Ürünler:     { kategoriler: [{ id, ad, urunler: [{ id, ad }] }] }
   const KARISIK = '__karisik__';
   const NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' &&
@@ -64,19 +67,23 @@
   }
 
   // ===================================================================
-  // Kaynak veriler: Markalar ve Ürünler programları
+  // Kaynak veriler: Markalar, Ürünler, Personel ve Araçlar programları
   // ===================================================================
   // Cari seçimi bu programda yapılmaz: Cari Arama programının kendisi açılır (js/cari-sec.js).
-  let kaynak = { markalar: [], kategoriler: [], disari: { marka: false, urun: false } };
+  // Şoför ve Plaka, Teslim Formu programındaki gibi:
+  //   Şoför = Personel'de aktif ve görevi Şoför olanlar, Plaka = Araçlar'da Sevkiyat Aracı işaretli olanlar.
+  let kaynak = { markalar: [], kategoriler: [], soforler: [], plakalar: [], disari: { marka: false, urun: false, personel: false, arac: false } };
 
-  // Android: veriler Markalar ve Ürünler uygulamalarından (VeriPaylasim sağlayıcıları) okunur.
+  // Android: veriler o uygulamaların paylaşım sağlayıcılarından okunur.
   // Web'de aynı adresteki (deenizacar.github.io) localStorage kayıtları doğrudan okunur.
   const UYGULAMA = {
     marka: { yetki: 'com.deenizacar.markalar.paylasim', ad: 'Markalar' },
-    urun: { yetki: 'com.babamaku.urunler.paylasim', ad: 'Ürünler' }
+    urun: { yetki: 'com.babamaku.urunler.paylasim', ad: 'Ürünler' },
+    personel: { yetki: 'com.deenizacar.personel.puantaj', ad: 'Personel' },
+    arac: { yetki: 'com.deenizacar.araclar.paylasim', ad: 'Araçlar' }
   };
-  const paylasilan = { marka: null, urun: null };
-  const paylasimDurum = { marka: '', urun: '' };
+  const paylasilan = { marka: null, urun: null, personel: null, arac: null };
+  const paylasimDurum = { marka: '', urun: '', personel: '', arac: '' };
   async function paylasimOku() {
     const K = NATIVE && window.Capacitor.Plugins && window.Capacitor.Plugins.Kaynak;
     if (!K) return;
@@ -112,6 +119,20 @@
     const markaVar = Array.isArray(m);
     const urunVar = !!(u && Array.isArray(u.kategoriler));
 
+    // Personel: Android'de görev adı kayıtta (gorev), web'de ps_gorev'den bulunur
+    const pl = NATIVE ? paylasilan.personel : oku(KEY_PERSONEL);
+    const gorevAd = {};
+    if (!NATIVE) (oku(KEY_GOREV) || []).forEach(g => { if (g && g.id != null) gorevAd[g.id] = g.ad; });
+    const personelVar = Array.isArray(pl);
+    const soforler = (personelVar ? pl : []).filter(p => p && bosluk(p.ad) && !p.pasif &&
+      fold(p.gorev != null ? p.gorev : gorevAd[p.gorevId]).includes('sofor'))
+      .map(p => ({ id: String(p.id), ad: bosluk(p.ad) }))
+      .sort((a, b) => collator.compare(a.ad, b.ad));
+    const al = NATIVE ? paylasilan.arac : oku(KEY_ARAC);
+    const aracVar = Array.isArray(al);
+    const plakalar = (aracVar ? al : []).filter(a => a && a.sevkiyat && bosluk(a.plaka))
+      .map(a => ({ id: bosluk(a.plaka), ad: bosluk(a.plaka) }));
+
     const markalar = (markaVar ? m : [])
       .filter(x => x && x.ad && !x.pasif).map(x => ({ id: String(x.id), ad: bosluk(x.ad) }));
 
@@ -120,13 +141,13 @@
       urunler: (Array.isArray(k.urunler) ? k.urunler : []).filter(x => x && x.ad).map(x => ({ id: String(x.id), ad: bosluk(x.ad) }))
     }));
 
-    kaynak = { markalar, kategoriler, disari: { marka: markaVar, urun: urunVar } };
+    kaynak = { markalar, kategoriler, soforler, plakalar, disari: { marka: markaVar, urun: urunVar, personel: personelVar, arac: aracVar } };
   }
 
   // ===================================================================
   // Sipariş sekmeleri
   // ===================================================================
-  // sekme: { id, cari: {id, kod, isim, yer} | null, sofor, plaka, markaId, katId, urunSecili: {katId: urunId},
+  // sekme: { id, cari: {id, kod, isim, yer} | null, soforId, sofor, plaka, markaId, katId, urunSecili: {katId: urunId},
   //          sepet: [{ id, urunId, katId, ad, katAd, markaId?, markaAd?, adet }], sepetSecili }
   // Marka: sekmeye geçildiğinde / yeni sekmede hep KARIŞIK seçili gelir.
   function durumYukle() {
@@ -152,7 +173,7 @@
       bilgi('Yeni Sipariş Açılamaz', '<p>Carisi seçilmemiş bir sipariş var.</p><p>Önce bu siparişe cari seçin.</p>');
       return;
     }
-    const s = { id: uid(), cari: null, sofor: '', plaka: '', markaId: KARISIK, katId: null, urunSecili: {}, sepet: [], sepetSecili: null };
+    const s = { id: uid(), cari: null, soforId: '', sofor: '', plaka: '', markaId: KARISIK, katId: null, urunSecili: {}, sepet: [], sepetSecili: null };
     durum.sekmeler.push(s); // her zaman en sağa
     durum.aktifId = s.id;
     kaydet();
@@ -304,12 +325,38 @@
     $('#siparis').hidden = !s;
     if (!s) return;
     cariCiz(s);
-    $('#sofor').value = s.sofor || '';
-    $('#plaka').value = s.plaka || '';
+    soforPlakaCiz(s);
     markaCiz(s);
     urunCiz(s);
     sepetCiz(s);
   }
+
+  // ---------- Şoför / Plaka seçim kutuları (Teslim Formu ile aynı) ----------
+  // Seçili değer listede yoksa (ör. pasif yapılmış) kayıtlı adıyla listeye eklenir.
+  function secenekler(sel, liste, deger, ekAd, bosNot) {
+    let h = '<option value="">' + esc(liste.length ? 'Seçiniz' : bosNot) + '</option>';
+    let var_ = false;
+    liste.forEach(x => {
+      if (x.id === deger) var_ = true;
+      h += '<option value="' + esc(x.id) + '">' + esc(x.ad) + '</option>';
+    });
+    if (deger && !var_ && ekAd) h += '<option value="' + esc(deger) + '">' + esc(ekAd) + '</option>';
+    sel.innerHTML = h;
+    sel.value = deger && (var_ || ekAd) ? deger : '';
+  }
+  function soforPlakaCiz(s) {
+    // Eski sürümde elle yazılmış şoför adı listedeki biriyle aynıysa ona bağlanır
+    if (!s.soforId && s.sofor) {
+      const f = fold(s.sofor);
+      const p = kaynak.soforler.find(x => fold(x.ad) === f);
+      s.soforId = p ? p.id : 'eski:' + s.sofor;
+    }
+    secenekler($('#sofor'), kaynak.soforler, s.soforId || '', s.sofor,
+      kaynak.disari.personel ? 'Personel\'de aktif şoför yok' : 'Personel programı okunamadı');
+    secenekler($('#plaka'), kaynak.plakalar, s.plaka || '', s.plaka,
+      kaynak.disari.arac ? 'Araçlar\'da sevkiyat aracı yok' : 'Araçlar programı okunamadı');
+  }
+  const secAd = sel => { const o = sel.options[sel.selectedIndex]; return o && o.value ? o.textContent : ''; };
 
   function hepsiniCiz() { sekmeleriCiz(); siparisCiz(); }
 
@@ -519,11 +566,16 @@
 
     // Cari, şoför, plaka
     $('#cariSecBtn').addEventListener('click', cariSecimiAc);
-    $('#sofor').addEventListener('input', e => { const s = aktif(); if (s) { s.sofor = e.target.value; kaydet(); } });
-    $('#plaka').addEventListener('input', e => {
+    $('#sofor').addEventListener('change', e => {
       const s = aktif();
       if (!s) return;
-      s.plaka = e.target.value.toLocaleUpperCase('tr');
+      s.soforId = e.target.value; s.sofor = secAd(e.target);
+      kaydet();
+    });
+    $('#plaka').addEventListener('change', e => {
+      const s = aktif();
+      if (!s) return;
+      s.plaka = e.target.value;
       kaydet();
     });
 
@@ -632,7 +684,7 @@
 
     // Diğer programlarda yapılan değişiklikler (web): başka sekmede kaydedilince ya da bu sayfaya dönülünce
     window.addEventListener('storage', e => {
-      if ([KEY_MARKA, KEY_URUN].includes(e.key)) { kaynakYukle(); siparisCiz(); }
+      if ([KEY_MARKA, KEY_URUN, KEY_PERSONEL, KEY_GOREV, KEY_ARAC].includes(e.key)) { kaynakYukle(); siparisCiz(); }
     });
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') { tarihYaz(); yenile(); }

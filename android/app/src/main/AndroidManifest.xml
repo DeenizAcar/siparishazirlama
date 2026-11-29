@@ -5,6 +5,8 @@
         <package android:name="com.cariarama.app" />
         <package android:name="com.deenizacar.markalar" />
         <package android:name="com.babamaku.urunler" />
+        <package android:name="com.deenizacar.personel" />
+        <package android:name="com.deenizacar.araclar" />
     </queries>
 
 

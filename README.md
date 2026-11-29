@@ -13,7 +13,8 @@ Cari, marka ve ürün seçerek sipariş sepeti hazırlama uygulaması. Hem web s
   Carisi seçilmemiş bir sipariş varken yeni sipariş açılamaz (o siparişe geçilir).
   Her sekmedeki **×** siparişi siler: cari seçilmemiş ve sepet boşsa sormadan, değilse onay alarak.
 - **Sipariş sekmesi – üst panel:** `Cari :` (cari adı, alt satırda semt / ilçe / il) ve **Seç** düğmesi,
-  altında şoför adı ve plaka sahaları. **Seç**, **Cari Arama programının kendisini** seçim modunda açar; cariye çift dokununca
+  altında **Şoför** ve **Plaka** seçim kutuları (Teslim Formu ile aynı: Şoför = Personel'de aktif ve görevi Şoför olanlar,
+  Plaka = Araçlar'da Sevkiyat Aracı işaretli olanlar). **Seç**, **Cari Arama programının kendisini** seçim modunda açar; cariye çift dokununca
   cari buraya gelir. Arama ekranı bu programda yazılmaz, Cari Arama'daki her değişiklik burada da geçerlidir
   (`www/js/cari-sec.js`, Cari Arama deposundaki `entegrasyon/` klasöründen `kur.mjs` ile kopyalanır).
 - **Sipariş sekmesi – alt panel:**
