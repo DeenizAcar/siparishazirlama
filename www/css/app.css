@@ -14,7 +14,6 @@
   --hover: #edf3fa;
   --red: #d32f2f;
   --green: #1d6f42;
-  --mark: #ffe27a;
 
   --sa-t: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
   --sa-r: max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px));
@@ -206,11 +205,10 @@ table.grid { width: 100%; border-collapse: separate; border-spacing: 0; }
 .grid.selectable tbody tr:hover td { background: var(--hover); }
 .grid tbody tr.sel td { background: var(--sel) !important; }
 .grid tbody tr.sel td:first-child { box-shadow: inset 4px 0 0 #f0b400; }
-.grid tbody tr.sel mark { background: #ffc83d; }
 .grid tbody tr.flash td { animation: flash .9s ease-out; }
 @keyframes flash { from { background: #ffd43b; } }
 /* Basılı tutunca metin seçimi / menü açılmasın */
-#aramaBody, #urunBody, #sepetBody, #markaBody { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#urunBody, #sepetBody, #markaBody { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 
 /* Markalar tablosu: ilk kolon radio */
 .grid th.radio-th, .grid td.radio { width: 34px; padding-right: 0; text-align: center; vertical-align: middle; }
@@ -228,70 +226,6 @@ table.grid { width: 100%; border-collapse: separate; border-spacing: 0; }
 .empty { padding: 24px 16px; text-align: center; color: var(--muted); }
 .liste-bilgi { flex: none; font-size: 13px; color: var(--muted); padding: 3px 10px; background: var(--head); border-top: 1px solid var(--line); }
 .liste-bilgi:empty { display: none; }
-mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1px; }
-
-/* ---------- Cari seçme penceresi (Cari Arama ön ekranı) ---------- */
-dialog.dlg-tam {
-  width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none;
-  margin: 0; border-radius: 0; box-shadow: none; background: var(--panel);
-}
-.cari-ekran { display: flex; flex-direction: column; height: 100%; }
-.cari-ekran .ust { flex: none; }
-.dlg-baslik { font-weight: 700; font-size: 16px; white-space: nowrap; }
-.kapat-btn { padding: 4px 12px; }
-.sadece-tarif {
-  flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: 6px; cursor: pointer;
-  font-size: 13px; font-weight: 600; line-height: 1.15; color: #fff; text-align: right;
-  -webkit-user-select: none; user-select: none;
-}
-.sadece-tarif input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: #ffc94d; cursor: pointer; }
-.sayac { font-size: 13px; color: #dce8f4; white-space: nowrap; }
-.searchbar {
-  flex: none; display: flex; align-items: center; gap: 6px;
-  padding: 8px calc(12px + var(--sa-r)) 8px calc(12px + var(--sa-l));
-  background: var(--panel); border-bottom: 1px solid var(--line);
-}
-.search-box {
-  flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
-  min-height: 40px; max-height: 86px; overflow-y: auto; padding: 3px 8px;
-  background: #fff; border: 1.5px solid var(--line-strong); border-radius: 8px; cursor: text;
-}
-.search-box:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(31, 78, 121, .15); }
-.search-ico { color: var(--muted); flex: none; }
-.chips { display: contents; }
-.chip {
-  display: inline-flex; align-items: center; gap: 1px; max-width: 100%;
-  background: #e9eef4; border: 1px solid #cfd8e2; border-radius: 6px;
-  padding: 1px 1px 1px 8px; font-weight: 600; line-height: 22px;
-}
-.chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chip-x {
-  border: 0; background: transparent; color: #000; cursor: pointer;
-  width: 22px; height: 22px; padding: 0; border-radius: 4px; display: inline-grid; place-items: center; flex: none;
-}
-.chip-x:hover { background: rgba(0, 0, 0, .1); }
-#searchInput {
-  flex: 1; min-width: 140px; border: 0; outline: 0; background: transparent;
-  font: inherit; font-size: 15px; color: var(--text); padding: 5px 2px;
-}
-.clear-all {
-  flex: none; border: 0; background: transparent; color: #000; cursor: pointer;
-  width: 34px; height: 34px; padding: 0; border-radius: 6px; display: grid; place-items: center;
-}
-.clear-all:hover { background: rgba(0, 0, 0, .07); }
-.cari-ekran .table-wrap { padding: 0 var(--sa-r) 0 var(--sa-l); }
-.c-tarif .tarif { padding: 1px 0; color: var(--red); }
-.c-tarif .tarif + .tarif { border-top: 1px dashed #dfe5ec; }
-.c-kod { white-space: nowrap; }
-.c-isim, .grid td .isim { font-weight: 700; }
-.c-adres .tel { color: #2c3e50; white-space: nowrap; }
-.c-yer .il { font-weight: 700; }
-.grid.dar { table-layout: fixed; }
-.grid.dar th { white-space: normal; }
-.grid.dar td { overflow-wrap: anywhere; }
-.grid.dar .tel { white-space: normal; }
-.grid tr.more td { text-align: center; background: #fff !important; padding: 10px; }
-.cari-ekran .liste-bilgi { padding-bottom: calc(3px + var(--sa-b)); }
 
 /* ---------- Pencereler ---------- */
 dialog {
@@ -345,15 +279,11 @@ dialog::backdrop { background: rgba(15, 25, 35, .45); }
   .grid th { font-size: 11px; padding: 6px 5px; }
   .grid td { padding: 5px; }
   .siparis { padding: 6px; gap: 6px; }
-  .sadece-tarif { font-size: 12px; }
-  .sayac { display: none; }
-  #searchInput { min-width: 90px; }
 }
 @media (max-width: 480px) {
   .alan .lbl, .cari-satir .lbl { width: 48px; }
   .alan.plaka { flex-basis: 100%; }
   .alan.plaka .lbl { width: 48px; }
-  .dlg-baslik { display: none; }
 }
 
 /* ---------- Kısa (yatay telefon) ekran ---------- */
@@ -374,8 +304,6 @@ dialog::backdrop { background: rgba(15, 25, 35, .45); }
   .sec-btn { padding: 5px 10px; }
   .grid th { padding: 4px 6px; }
   .grid td { padding: 4px 6px; }
-  .searchbar { padding-top: 5px; padding-bottom: 5px; }
-  .search-box { min-height: 36px; max-height: 64px; }
   .dlg-head { padding: 7px 12px; font-size: 15px; }
   .dlg-body { padding: 8px 12px; }
   .dlg-foot { padding: 6px 12px; }

@@ -11,7 +11,9 @@ Cari, marka ve ürün seçerek sipariş sepeti hazırlama uygulaması. Hem web s
 - **Sekmeler:** en baştaki **+** sekmesi her dokunuşta en sağa yeni bir **Yeni Sipariş** sekmesi açar ve ona geçer.
   Aktif sekmenin iki yanındaki oklar sekmeyi sola / sağa taşır; + sekmesi taşınamaz, hiçbir sekme onun soluna geçemez.
 - **Sipariş sekmesi – üst panel:** `Cari :` (cari adı, alt satırda semt / ilçe / il) ve **Seç** düğmesi,
-  altında şoför adı ve plaka sahaları. **Seç**, Cari Arama programının ön ekranının aynısını açar; cariye çift dokununca seçilir.
+  altında şoför adı ve plaka sahaları. **Seç**, **Cari Arama programının kendisini** seçim modunda açar; cariye çift dokununca
+  cari buraya gelir. Arama ekranı bu programda yazılmaz, Cari Arama'daki her değişiklik burada da geçerlidir
+  (`www/js/cari-sec.js`, Cari Arama deposundaki `entegrasyon/` klasöründen `kur.mjs` ile kopyalanır).
 - **Sipariş sekmesi – alt panel:**
   - **Markalar** (Markalar programındaki aktif markalar + en altta **KARIŞIK**), tek seçimli radio.
   - **Ürünler**, Ürünler programındaki sekmelerle aynı sırada; ilk satır seçili gelir.
@@ -27,25 +29,26 @@ Açık siparişler cihazda saklanır; uygulama kapanıp açılınca kaldığı y
 
 | Program | Kayıt anahtarı |
 |---|---|
-| [Cari Arama](https://deenizacar.github.io/cariarama/) | `cariarama.veri.v1` |
 | [Markalar](https://deenizacar.github.io/Markalar/) | `mk_marka` |
 | [Ürünler](https://deenizacar.github.io/Urunler/) | `urunler:katalog` |
 
 Diğer programlarda yapılan değişiklikler sayfaya dönülünce kendiliğinden görünür (aynı tarayıcıda kullanılmalıdır).
 
-**Android uygulaması** veriyi aynı telefondaki Cari Arama, Markalar ve Ürünler uygulamalarından canlı okur.
+Cari seçimi için Cari Arama sayfası (`/cariarama/`) tam ekran bir pencerede açılır.
+
+**Android uygulaması** veriyi aynı telefondaki Markalar ve Ürünler uygulamalarından canlı okur.
+Cari seçimi için telefondaki Cari Arama uygulaması (1.0.18+) açılır.
 Her birinde `VeriPaylasim` adlı bir paylaşım noktası vardır. Bu nokta yalnızca Sipariş Hazırlama'ya cevap verir:
 çağıranın paket adı ve imza parmak izi kontrol edilir. Okuma, `android/.../KaynakPlugin.java` ile yapılır ve
 uygulamaya her dönüldüğünde tekrarlanır.
 
 | Uygulama | Paylaşım adresi | Gereken sürüm |
 |---|---|---|
-| Cari Arama | `com.cariarama.app.paylasim` | 1.0.11+ (bir kez açılmalı) |
 | Markalar | `com.deenizacar.markalar.paylasim` | paylaşımlı ilk CI sürümü (bir kez açılmalı) |
 | Ürünler | `com.babamaku.urunler.paylasim` | 1.2.4+ |
 
 Bir uygulama kurulu değilse ya da eski sürümse, o liste için yedek olarak **Excel'den Aktar** kullanılabilir:
-Markalar/Ürünler programlarının Excel dışa aktarımı veya cari listesi (Cari Kodu, Cari İsmi, Adres, İlçe/Semt, İl, Telefon).
+Markalar/Ürünler programlarının Excel dışa aktarımı.
 
 ## Geliştirme
 

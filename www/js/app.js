@@ -4,13 +4,11 @@
 
   // Kendi kayıtlarımız
   const KEY_DURUM = 'siparis.durum.v1';      // açık sipariş sekmeleri
-  const KEY_AKTARILAN = 'siparis.aktarilan.v1'; // Excel'den aktarılan cari / marka / ürün listeleri
+  const KEY_AKTARILAN = 'siparis.aktarilan.v1'; // Excel'den aktarılan marka / ürün listeleri
   // Diğer programların kayıtları (web'de aynı adreste: deenizacar.github.io)
-  const KEY_CARI = 'cariarama.veri.v1';      // Cari Arama:  { cariler: [{ id, kod, isim, adres, il, ilce, semt, tel, tarifler:[{id, ad}] }] }
   const KEY_MARKA = 'mk_marka';              // Markalar:    [{ id, ad, pasif }]
   const KEY_URUN = 'urunler:katalog';        // Ürünler:     { kategoriler: [{ id, ad, urunler: [{ id, ad }] }] }
   const KARISIK = '__karisik__';
-  const SAYFA = 300;
   const NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' &&
     window.Capacitor.isNativePlatform());
 
@@ -41,30 +39,6 @@
     return l.replace(FOLD_RE, c => FOLD[c]);
   }
 
-  function hl(text, kelimeler) {
-    text = text == null ? '' : String(text);
-    if (!text || !kelimeler.length) return esc(text);
-    const f = fold(text);
-    const araliklar = [];
-    for (const k of kelimeler) {
-      let i = f.indexOf(k);
-      while (i !== -1) { araliklar.push([i, i + k.length]); i = f.indexOf(k, i + k.length); }
-    }
-    if (!araliklar.length) return esc(text);
-    araliklar.sort((a, b) => a[0] - b[0]);
-    const birlesik = [];
-    for (const a of araliklar) {
-      const son = birlesik[birlesik.length - 1];
-      if (son && a[0] <= son[1]) son[1] = Math.max(son[1], a[1]); else birlesik.push([a[0], a[1]]);
-    }
-    let out = '', pos = 0;
-    for (const [s, e] of birlesik) {
-      out += esc(text.slice(pos, s)) + '<mark>' + esc(text.slice(s, e)) + '</mark>';
-      pos = e;
-    }
-    return out + esc(text.slice(pos));
-  }
-
   function oku(k) {
     try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; }
   }
@@ -90,19 +64,19 @@
   }
 
   // ===================================================================
-  // Kaynak veriler: Cari Arama, Markalar ve Ürünler programları
+  // Kaynak veriler: Markalar ve Ürünler programları
   // ===================================================================
-  let kaynak = { cariler: [], markalar: [], kategoriler: [], disari: { cari: false, marka: false, urun: false } };
+  // Cari seçimi bu programda yapılmaz: Cari Arama programının kendisi açılır (js/cari-sec.js).
+  let kaynak = { markalar: [], kategoriler: [], disari: { marka: false, urun: false } };
 
-  // Android: veriler Cari Arama, Markalar ve Ürünler uygulamalarından (VeriPaylasim sağlayıcıları) okunur.
+  // Android: veriler Markalar ve Ürünler uygulamalarından (VeriPaylasim sağlayıcıları) okunur.
   // Web'de aynı adresteki (deenizacar.github.io) localStorage kayıtları doğrudan okunur.
   const UYGULAMA = {
-    cari: { yetki: 'com.cariarama.app.paylasim', ad: 'Cari Arama' },
     marka: { yetki: 'com.deenizacar.markalar.paylasim', ad: 'Markalar' },
     urun: { yetki: 'com.babamaku.urunler.paylasim', ad: 'Ürünler' }
   };
-  const paylasilan = { cari: null, marka: null, urun: null };
-  const paylasimDurum = { cari: '', marka: '', urun: '' };
+  const paylasilan = { marka: null, urun: null };
+  const paylasimDurum = { marka: '', urun: '' };
   async function paylasimOku() {
     const K = NATIVE && window.Capacitor.Plugins && window.Capacitor.Plugins.Kaynak;
     if (!K) return;
@@ -121,7 +95,6 @@
     return paylasimOku().then(() => {
       kaynakYukle();
       siparisCiz();
-      if ($('#dlgCari').open) aramaCiz();
     });
   }
   // Veri bulunamayınca gösterilecek açıklama
@@ -135,19 +108,10 @@
 
   function kaynakYukle() {
     const aktarilan = oku(KEY_AKTARILAN) || {};
-    const c = NATIVE ? paylasilan.cari : oku(KEY_CARI);
     const m = NATIVE ? paylasilan.marka : oku(KEY_MARKA);
     const u = NATIVE ? paylasilan.urun : oku(KEY_URUN);
-    const cariVar = !!(c && Array.isArray(c.cariler));
     const markaVar = Array.isArray(m);
     const urunVar = !!(u && Array.isArray(u.kategoriler));
-
-    const cariler = (cariVar ? c.cariler : (aktarilan.cariler || [])).filter(x => x && (x.isim || x.kod)).map(x => ({
-      id: String(x.id || uid()), kod: bosluk(x.kod), isim: bosluk(x.isim), adres: bosluk(x.adres),
-      il: bosluk(x.il).toLocaleUpperCase('tr'), ilce: bosluk(x.ilce), semt: bosluk(x.semt), tel: bosluk(x.tel),
-      tarifler: Array.isArray(x.tarifler) ? x.tarifler.filter(t => t && t.ad) : []
-    }));
-    cariler.sort((a, b) => collator.compare(a.isim, b.isim) || collator.compare(a.kod, b.kod));
 
     const markalar = (markaVar ? m : (aktarilan.markalar || []))
       .filter(x => x && x.ad && !x.pasif).map(x => ({ id: String(x.id), ad: bosluk(x.ad) }));
@@ -157,9 +121,8 @@
       urunler: (Array.isArray(k.urunler) ? k.urunler : []).filter(x => x && x.ad).map(x => ({ id: String(x.id), ad: bosluk(x.ad) }))
     }));
 
-    kaynak = { cariler, markalar, kategoriler, disari: { cari: cariVar, marka: markaVar, urun: urunVar } };
-    aramaOnbellek = new WeakMap();
-    $('#aktarBtn').hidden = cariVar && markaVar && urunVar;
+    kaynak = { markalar, kategoriler, disari: { marka: markaVar, urun: urunVar } };
+    $('#aktarBtn').hidden = markaVar && urunVar;
   }
 
   // ===================================================================
@@ -359,159 +322,26 @@
   }
 
   // ===================================================================
-  // Cari seçme penceresi (Cari Arama ön ekranı)
+  // Cari seçimi: Cari Arama programının kendisi açılır (Android: kurulu uygulama,
+  // web: Cari Arama sayfası). Arama ekranı burada yazılmaz; Cari Arama'daki her
+  // değişiklik buraya kendiliğinden yansır. Bkz. js/cari-sec.js (cariarama/entegrasyon).
   // ===================================================================
-  const input = $('#searchInput');
-  const chipsEl = $('#chips');
-  const arama = { kelimeler: [], sadeceTarif: false, limit: SAYFA, seciliId: null };
-  let aramaOnbellek = new WeakMap();
-
-  function kelimeEkle(k) {
-    k = bosluk(k);
-    if (!k) return false;
-    const f = fold(k);
-    if (arama.kelimeler.some(x => fold(x) === f)) return false;
-    arama.kelimeler.push(k);
-    return true;
-  }
-  function kelimeler() {
-    const liste = arama.kelimeler.slice();
-    const bekleyen = bosluk(input.value);
-    if (bekleyen) liste.push(...bekleyen.split(' '));
-    const gorulen = new Set(), out = [];
-    for (const k of liste) {
-      const f = fold(k);
-      if (f && !gorulen.has(f)) { gorulen.add(f); out.push(f); }
-    }
-    return out;
-  }
-  function chipCiz() {
-    chipsEl.innerHTML = arama.kelimeler.map((k, i) =>
-      '<span class="chip"><span>' + esc(k) + '</span>' +
-      '<button type="button" class="chip-x" data-i="' + i + '" title="“' + esc(k) + '” kelimesini aramadan çıkar" ' +
-      'aria-label="' + esc(k) + ' kelimesini sil">' + IKON.kucukX + '</button></span>').join('');
-  }
-  let aramaZaman = null, sonAnahtar = null;
-  function aramaDegisti(hemen) {
-    clearTimeout(aramaZaman);
-    const calis = () => {
-      const anahtar = kelimeler().join('\u0001');
-      if (anahtar === sonAnahtar) return;
-      sonAnahtar = anahtar;
-      arama.limit = SAYFA;
-      arama.seciliId = null; // arama sonucu değişince en üstteki sonuca konumlan
-      aramaCiz();
-      $('#aramaWrap').scrollTop = 0;
-    };
-    if (hemen) calis(); else aramaZaman = setTimeout(calis, 120);
-  }
-  function aramaMetni(c) {
-    let h = aramaOnbellek.get(c);
-    if (h === undefined) {
-      const tel = c.tel || '';
-      h = fold([c.kod, c.isim, c.adres, c.il, c.ilce, c.semt, tel, tel.replace(/\D/g, '')]
-        .concat(c.tarifler.map(t => t.ad)).join('\n'));
-      aramaOnbellek.set(c, h);
-    }
-    return h;
-  }
-  function filtrele(k) {
-    const l = kaynak.cariler;
-    if (!k.length) return l;
-    if (arama.sadeceTarif) {
-      return l.filter(c => c.tarifler.some(t => { const f = fold(t.ad); return k.some(w => f.includes(w)); }));
-    }
-    return l.filter(c => { const h = aramaMetni(c); return k.some(w => h.includes(w)); });
-  }
-
-  const DAR = window.matchMedia ? window.matchMedia('(max-width: 699px)') : { matches: false };
-  const dar = () => DAR.matches;
-  const kolonlar = y => y.map(w => (w ? '<col style="width:' + w + '">' : '<col>')).join('');
-
-  function aramaBaslikCiz() {
-    const t = $('#aramaTable');
-    t.classList.toggle('dar', dar());
-    if (dar()) {
-      t.querySelector('colgroup').innerHTML = kolonlar(['23%', '26%', '28%', '23%']);
-      t.tHead.innerHTML = '<tr><th>Tarif İsimleri</th><th>Cari Kodu<br>Cari İsmi</th><th>Adres</th><th>İlçe / İl</th></tr>';
-    } else {
-      t.querySelector('colgroup').innerHTML = kolonlar(['24%', '10%', '22%', '30%', '14%']);
-      t.tHead.innerHTML = '<tr><th>Tarif İsimleri</th><th>Cari Kodu</th><th>Cari İsmi</th><th>Adres</th><th>İlçe / İl</th></tr>';
-    }
-  }
-
-  function aramaSatir(c, k) {
-    let tarifler = c.tarifler;
-    if (k.length) {
-      const uyan = tarifler.filter(t => { const f = fold(t.ad); return k.some(w => f.includes(w)); });
-      if (uyan.length) tarifler = uyan;
-    }
-    const tarifHtml = tarifler.map(t => '<div class="tarif">' + hl(t.ad, k) + '</div>').join('');
-    if (arama.sadeceTarif) k = [];
-    let adres = c.adres ? '<div>' + hl(c.adres, k) + '</div>' : '';
-    if (c.tel) adres += '<div class="tel">Tel: <b>' + hl(c.tel, k) + '</b></div>';
-    const ust = c.ilce || c.semt;
-    const yer = (ust ? '<div>' + hl(ust, k) + '</div>' : '') + (c.il ? '<div class="il">' + hl(c.il, k) + '</div>' : '');
-    const kodIsim = dar()
-      ? '<td class="c-kodisim"><div class="kod">' + hl(c.kod, k) + '</div><div class="isim">' + hl(c.isim, k) + '</div></td>'
-      : '<td class="c-kod">' + hl(c.kod, k) + '</td><td class="c-isim">' + hl(c.isim, k) + '</td>';
-    return '<tr data-id="' + esc(c.id) + '"' + (c.id === arama.seciliId ? ' class="sel"' : '') + '>' +
-      '<td class="c-tarif">' + tarifHtml + '</td>' + kodIsim +
-      '<td class="c-adres">' + adres + '</td><td class="c-yer">' + yer + '</td></tr>';
-  }
-
-  function aramaCiz() {
-    input.placeholder = dar() ? 'Ara…' : 'Ara… (birden fazla kelime yazabilirsiniz)';
-    aramaBaslikCiz();
-    const k = kelimeler();
-    const liste = filtrele(k);
-    // Kural: listede her zaman bir satır seçili olur; seçili cari listede yoksa ilk satır seçilir
-    if (!liste.some(c => c.id === arama.seciliId)) arama.seciliId = liste.length ? liste[0].id : null;
-    const toplam = kaynak.cariler.length;
-    $('#sayac').textContent = (k.length ? liste.length + ' / ' + toplam : String(toplam)) + ' cari';
-    $('#aramaBilgi').textContent = liste.length + ' kayıt listelendi · Seçmek için cariye çift dokunun';
-    const body = $('#aramaBody'), bos = $('#aramaBos');
-    if (!liste.length) {
-      body.innerHTML = '';
-      bos.hidden = false;
-      bos.innerHTML = toplam ? 'Aramaya uyan cari bulunamadı.'
-        : 'Cari bulunamadı.<br><small>' + esc(kaynakNotu('cari')) + '</small>';
-      return;
-    }
-    bos.hidden = true;
-    const n = Math.min(liste.length, arama.limit);
-    let html = '';
-    for (let i = 0; i < n; i++) html += aramaSatir(liste[i], k);
-    if (liste.length > n) {
-      html += '<tr class="more"><td colspan="' + (dar() ? 4 : 5) + '"><button type="button" class="btn" data-daha>Daha fazla göster (' +
-        (liste.length - n) + ' cari daha)</button></td></tr>';
-    }
-    body.innerHTML = html;
-  }
-
-  function cariPenceresiAc() {
-    kaynakYukle();
-    if (NATIVE) yenile();
+  let cariSecimSuruyor = false;
+  async function cariSecimiAc() {
     const s = aktif();
-    arama.seciliId = s && s.cari ? s.cari.id : null;
-    sonAnahtar = kelimeler().join('\u0001');
-    arama.limit = SAYFA;
-    aramaCiz();
-    pencereAc($('#dlgCari'));
-    $('#aramaWrap').scrollTop = 0;
-    const sel = $('#aramaBody tr.sel');
-    if (sel) sel.scrollIntoView({ block: 'center' });
-    if (!dokunmatik) input.focus();
-  }
-
-  function cariSec(id) {
-    const c = kaynak.cariler.find(x => x.id === id);
-    const s = aktif();
-    if (!c || !s) return;
-    s.cari = { id: c.id, kod: c.kod, isim: c.isim, yer: cariYer(c) };
-    kaydet();
-    pencereKapat($('#dlgCari'));
-    cariCiz(s);
+    if (!s || cariSecimSuruyor) return;
+    cariSecimSuruyor = true;
+    try {
+      const c = await window.CariArama.sec({ seciliId: s.cari ? s.cari.id : null });
+      if (!c) return; // vazgeçildi
+      s.cari = { id: c.id, kod: c.kod, isim: c.isim, yer: cariYer(c) };
+      kaydet();
+      if (aktif() === s) cariCiz(s);
+    } catch (e) {
+      bilgi('Cari Arama Açılamadı', '<p>' + esc(e && e.message ? e.message : 'Cari Arama açılamadı.') + '</p>');
+    } finally {
+      cariSecimSuruyor = false;
+    }
   }
 
   // ===================================================================
@@ -561,10 +391,9 @@
   }
 
   // ===================================================================
-  // Excel'den aktarma (Android uygulamasında diğer programların verileri buradan gelir)
+  // Excel'den aktarma (Markalar / Ürünler programları telefonda yoksa verileri buradan gelir)
   //   Markalar programı dışa aktarımı:  "Markalar" sayfası  (Marka İsmi, Durumu)
   //   Ürünler programı dışa aktarımı:   "Ürünler" sayfası   (Kategori, Ürün)
-  //   Cari listesi: Cari Kodu, Cari İsmi, Adres, İlçe/Semt, İl, Telefon
   // ===================================================================
   let xlsxYukleniyor = null;
   function xlsxYukle() {
@@ -631,25 +460,11 @@
       yapilan.push(kats.length + ' ürün sekmesi, ' + n + ' ürün');
     }
 
-    // Cariler (Markalar / Ürünler sayfası olmayan dosya)
     if (!mS && !uS) {
-      const satirlar = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
-      const bas = satirlar.length && /kod|isim|unvan/.test(baslikAnahtar(satirlar[0][0]) + baslikAnahtar(satirlar[0][1])) ? 1 : 0;
-      const kodlar = new Set(), liste = [];
-      satirlar.slice(bas).forEach(r => {
-        const kod = hucre(r[0]), isim = hucre(r[1]);
-        if (!isim || (kod && kodlar.has(fold(kod)))) return;
-        if (kod) kodlar.add(fold(kod));
-        liste.push({ id: 'c' + liste.length, kod, isim, adres: hucre(r[2]), semt: hucre(r[3]), ilce: '', il: hucre(r[4]), tel: hucre(r[5]), tarifler: [] });
-      });
-      if (!liste.length) {
-        bilgi('Aktarılamadı', '<p>Dosyada aktarılacak kayıt bulunamadı.</p>' + AKTAR_YARDIM);
-        return;
-      }
-      aktarilan.cariler = liste;
-      yapilan.push(liste.length + ' cari');
+      bilgi('Aktarılamadı', '<p>Dosyada <b>Markalar</b> ya da <b>Ürünler</b> sayfası bulunamadı.</p>' + AKTAR_YARDIM);
+      return;
     }
-
+    delete aktarilan.cariler; // eski sürümden kalan cari listesi kullanılmaz
     if (!yaz(KEY_AKTARILAN, aktarilan)) return;
     kaynakYukle();
     siparisCiz();
@@ -658,8 +473,8 @@
 
   const AKTAR_YARDIM = '<p>Aktarılabilen dosyalar:</p><ul>' +
     '<li><b>Markalar</b> programının Excel dışa aktarımı</li>' +
-    '<li><b>Ürünler</b> programının Excel dışa aktarımı</li>' +
-    '<li><b>Cari listesi</b>: Cari Kodu, Cari İsmi, Adres, İlçe/Semt, İl, Telefon sütunları</li></ul>';
+    '<li><b>Ürünler</b> programının Excel dışa aktarımı</li></ul>' +
+    '<p>Cariler her zaman <b>Cari Arama</b> programından seçilir.</p>';
 
   async function aktarBaslat() {
     const ok = await onayla('Excel\'den Aktar', AKTAR_YARDIM +
@@ -706,7 +521,6 @@
 
   function olaylariBagla() {
     // Basılı tutma: cari, marka, ürün ve sepet listeleri
-    basiliTutmaBagla($('#aramaBody'), tr => { arama.seciliId = tr.dataset.id; satirSecGoster($('#aramaBody'), tr); });
     basiliTutmaBagla($('#urunBody'), tr => {
       const s = aktif(), kat = s && aktifKategori(s);
       if (!kat) return;
@@ -746,7 +560,7 @@
     });
 
     // Cari, şoför, plaka
-    $('#cariSecBtn').addEventListener('click', cariPenceresiAc);
+    $('#cariSecBtn').addEventListener('click', cariSecimiAc);
     $('#sofor').addEventListener('input', e => { const s = aktif(); if (s) { s.sofor = e.target.value; kaydet(); } });
     $('#plaka').addEventListener('input', e => {
       const s = aktif();
@@ -858,71 +672,6 @@
       geriTusu();
     }));
 
-    // Cari seçme penceresi
-    $('#cariKapat').addEventListener('click', () => pencereKapat($('#dlgCari')));
-    $('#searchBox').addEventListener('click', e => {
-      if (e.target === e.currentTarget || e.target.classList.contains('search-ico')) input.focus();
-    });
-    input.addEventListener('input', () => {
-      const v = input.value;
-      if (/\s/.test(v)) {
-        const parcalar = v.split(/\s+/);
-        const son = parcalar.pop();
-        parcalar.forEach(kelimeEkle);
-        input.value = son;
-        chipCiz();
-      }
-      aramaDegisti();
-    });
-    input.addEventListener('keydown', e => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        kelimeEkle(input.value);
-        input.value = '';
-        chipCiz();
-        aramaDegisti(true);
-        if (dokunmatik) input.blur();
-      } else if (e.key === 'Backspace' && !input.value && arama.kelimeler.length) {
-        e.preventDefault();
-        input.value = arama.kelimeler.pop();
-        chipCiz();
-        aramaDegisti();
-      }
-    });
-    chipsEl.addEventListener('click', e => {
-      const b = e.target.closest('.chip-x');
-      if (!b) return;
-      arama.kelimeler.splice(Number(b.dataset.i), 1);
-      chipCiz();
-      aramaDegisti(true);
-    });
-    $('#clearAll').addEventListener('click', () => {
-      arama.kelimeler = [];
-      input.value = '';
-      chipCiz();
-      aramaDegisti(true);
-      if (!dokunmatik) input.focus();
-    });
-    $('#sadeceTarif').addEventListener('change', e => {
-      arama.sadeceTarif = e.target.checked;
-      arama.limit = SAYFA;
-      arama.seciliId = null;
-      aramaCiz();
-      $('#aramaWrap').scrollTop = 0;
-    });
-    $('#aramaBody').addEventListener('click', e => {
-      if (e.target.closest('[data-daha]')) { arama.limit += SAYFA; aramaCiz(); return; }
-      const tr = e.target.closest('tr[data-id]');
-      if (!tr) return;
-      if (tr.dataset.id !== arama.seciliId) {
-        arama.seciliId = tr.dataset.id;
-        $('#aramaBody').querySelectorAll('tr.sel').forEach(x => x.classList.remove('sel'));
-        tr.classList.add('sel');
-      }
-      if (ciftDokunma('c:' + tr.dataset.id)) cariSec(tr.dataset.id);
-    });
-    if (DAR.addEventListener) DAR.addEventListener('change', () => { if ($('#dlgCari').open) aramaCiz(); });
-
     // Excel'den aktar
     $('#aktarBtn').addEventListener('click', aktarBaslat);
     $('#aktarDosya').addEventListener('change', e => {
@@ -933,7 +682,7 @@
 
     // Diğer programlarda yapılan değişiklikler (web): başka sekmede kaydedilince ya da bu sayfaya dönülünce
     window.addEventListener('storage', e => {
-      if ([KEY_CARI, KEY_MARKA, KEY_URUN, KEY_AKTARILAN].includes(e.key)) { kaynakYukle(); siparisCiz(); }
+      if ([KEY_MARKA, KEY_URUN, KEY_AKTARILAN].includes(e.key)) { kaynakYukle(); siparisCiz(); }
     });
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') { tarihYaz(); yenile(); }
