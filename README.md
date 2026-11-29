@@ -12,8 +12,11 @@ Cari, marka ve ürün seçerek sipariş sepeti hazırlama uygulaması. Hem web s
   Aşağıda yalnızca o tarihte hazırlanan siparişler gösterilir (o tarihte sipariş yoksa sekmeler satırı görünmez).
 - **Sipariş Ekle:** Cari Arama açılır. Cari seçilirse en sona yeni bir sekme açılır ve ona geçilir;
   seçmeden dönülürse sekme açılmaz, en baştaki sekmeye konumlanılır. Yeni sipariş seçili tarihe kaydedilir.
-- **Sekmeler:** her satırda bir sekme, ekran genişliğince alt alta dizilir. Başlık iki satırdır: cari adı, altında semt / ilçe / il.
-  Aktif sekmenin sağındaki ˄ ˅ okları sekmeyi yukarı / aşağı taşır. Her sekmedeki **×** siparişi onay alarak siler.
+- **Sekmeler:** her satırda bir sekme, alt alta dizilir. Başlık iki satırdır: cari adı, altında semt / ilçe / il.
+  Aktif sekmenin sağındaki ˄ ˅ okları sekmeyi yukarı / aşağı taşır.
+  Aktif sekme dışındakiler yerlerinde ince, 3 boyutlu birer çizgi olarak durur; çizgiye dokununca o sekme seçilir.
+  Tarih ile Sipariş Ekle arasındaki (tam ortadaki) **genişlet** düğmesi tüm sekmeleri tam boyuta getirir;
+  bir sekme seçilince (ya da yeni sipariş açılınca, tarih değişince) aktif dışındakiler yine çizgiye döner. Her sekmedeki **×** siparişi onay alarak siler.
 - **Sipariş sekmesi – üst panel:** **Şoför** ve **Plaka** seçim kutuları (Teslim Formu ile aynı: Şoför = Personel'de aktif ve görevi Şoför olanlar,
   Plaka = Araçlar'da Sevkiyat Aracı işaretli olanlar). Cari sekme başlığında yazar; cari seçimi **Sipariş Ekle** ile yapılır
   (Cari Arama programının kendisi açılır, `www/js/cari-sec.js`, Cari Arama deposundaki `entegrasyon/` klasöründen `kur.mjs` ile kopyalanır).

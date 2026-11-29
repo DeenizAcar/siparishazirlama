@@ -13,20 +13,24 @@
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-  <!-- Üst panel: tarih (< takvim >) ve Sipariş Ekle -->
+  <!-- Üst panel: tarih (< takvim >) | sekmeleri genişlet (tam ortada) | Sipariş Ekle -->
   <header class="topbar">
-    <button type="button" class="gun-btn" id="gunGeri" title="Önceki gün" aria-label="Önceki gün">&lsaquo;</button>
-    <div class="tarih-kutu">
-      <button type="button" class="tarih-btn" id="tarihBtn" title="Tarih seç"><b id="tarih"></b> <span class="gun-ad" id="gunAd"></span></button>
-      <input type="date" id="tarihSec" class="tarih-input" tabindex="-1" aria-label="Tarih">
+    <div class="tb-sol">
+      <button type="button" class="gun-btn" id="gunGeri" title="Önceki gün" aria-label="Önceki gün">&lsaquo;</button>
+      <div class="tarih-kutu">
+        <button type="button" class="tarih-btn" id="tarihBtn" title="Tarih seç"><b id="tarih"></b> <span class="gun-ad" id="gunAd"></span></button>
+        <input type="date" id="tarihSec" class="tarih-input" tabindex="-1" aria-label="Tarih">
+      </div>
+      <button type="button" class="gun-btn" id="gunIleri" title="Sonraki gün" aria-label="Sonraki gün">&rsaquo;</button>
     </div>
-    <button type="button" class="gun-btn" id="gunIleri" title="Sonraki gün" aria-label="Sonraki gün">&rsaquo;</button>
-    <div class="spacer"></div>
-    <a id="apkLink" class="apk-link" href="apk/" hidden><span class="uzun">Android uygulaması</span><span class="kisa">APK</span></a>
-    <button type="button" class="btn ekle-btn" id="siparisEkle">Sipariş Ekle</button>
+    <button type="button" class="genislet-btn" id="sekmeGenislet" title="Sekmeleri genişlet" aria-label="Sekmeleri genişlet" aria-pressed="false"></button>
+    <div class="tb-sag">
+      <a id="apkLink" class="apk-link" href="apk/" hidden><span class="uzun">Android uygulaması</span><span class="kisa">APK</span></a>
+      <button type="button" class="btn ekle-btn" id="siparisEkle">Sipariş Ekle</button>
+    </div>
   </header>
 
-  <!-- O tarihteki siparişler: ekran genişliğince satır satır -->
+  <!-- O tarihteki siparişler: her satırda bir sekme; aktif dışındakiler çizgi halinde (genişletilmedikçe) -->
   <nav class="sekmeler" id="sekmeler" role="tablist" aria-label="Siparişler"></nav>
 
   <main class="icerik" id="icerik">

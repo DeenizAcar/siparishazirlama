@@ -53,6 +53,8 @@
     yukari: '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 15l8-8 8 8" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     asagi: '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9l8 8 8-8" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     carpi: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>',
+    genislet: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 9l5-5 5 5M7 15l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    daralt: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 4l5 5 5-5M7 20l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     kucukX: '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="#000" stroke-width="3.2" stroke-linecap="round"/></svg>'
   };
 
@@ -154,6 +156,9 @@
   const bugun = () => tarihStr(new Date());
   const TARIH_RE = /^\d{4}-\d{2}-\d{2}$/;
   let seciliTarih = bugun(); // program her açılışta bugünle başlar
+  // Aktif sekme dışındakiler normalde yerlerinde 3 boyutlu çizgi olarak durur;
+  // "sekmeleri genişlet" ile hepsi tam boyuta gelir, bir sekme seçilince yine çizgiye döner.
+  let sekmelerGenis = false;
 
   function durumYukle() {
     const d = oku(KEY_DURUM);
@@ -202,6 +207,7 @@
       soforId: '', sofor: '', plaka: '', markaId: KARISIK, katId: null, urunSecili: {}, sepet: [], sepetSecili: null };
     durum.sekmeler.push(s); // her zaman en sona
     durum.aktifId = s.id;
+    sekmelerGenis = false;
     kaydet();
     hepsiniCiz();
     const el = $('#sekmeler .sekme.aktif');
@@ -214,6 +220,7 @@
     if (!s) return;
     durum.aktifId = id;
     s.markaId = KARISIK;
+    sekmelerGenis = false;
     kaydet();
     hepsiniCiz();
     const el = $('#sekmeler .sekme.aktif');
@@ -261,6 +268,13 @@
     const gun = gunSekmeleri();
     const n = gun.length;
     $('#sekmeler').hidden = !n;
+    $('#sekmeler').classList.toggle('genis', sekmelerGenis);
+    const gb = $('#sekmeGenislet');
+    gb.disabled = n < 2;
+    gb.innerHTML = sekmelerGenis ? IKON.daralt : IKON.genislet;
+    gb.title = sekmelerGenis ? 'Sekmeleri daralt' : 'Sekmeleri genişlet';
+    gb.setAttribute('aria-label', gb.title);
+    gb.setAttribute('aria-pressed', String(sekmelerGenis));
     $('#sekmeler').innerHTML = gun.map((s, i) => {
       const on = s.id === durum.aktifId;
       const ad = s.cari ? s.cari.isim : 'Cari seçilmedi';
@@ -286,6 +300,7 @@
   function tarihSec(t) {
     if (!TARIH_RE.test(t || '') || t === seciliTarih) { tarihYaz(); return; }
     seciliTarih = t;
+    sekmelerGenis = false;
     tarihYaz();
     aktifDuzelt();
     kaydet();
@@ -602,7 +617,9 @@
       const t = e.target.closest('[data-tasi]');
       if (t) { sekmeTasi(Number(t.dataset.tasi)); return; }
       const sek = e.target.closest('.sekme[data-id]');
-      if (sek && sek.dataset.id !== durum.aktifId) sekmeyeGec(sek.dataset.id);
+      if (!sek) return;
+      if (sek.dataset.id !== durum.aktifId) sekmeyeGec(sek.dataset.id);
+      else if (sekmelerGenis) { sekmelerGenis = false; sekmeleriCiz(); }
     });
 
     // Tarih: < > bir gün geri / ileri, tarihe dokununca takvim
@@ -611,6 +628,10 @@
     $('#tarihBtn').addEventListener('click', takvimAc);
     $('#tarihSec').addEventListener('change', e => tarihSec(e.target.value));
     $('#siparisEkle').addEventListener('click', siparisEkle);
+    $('#sekmeGenislet').addEventListener('click', () => {
+      sekmelerGenis = !sekmelerGenis;
+      sekmeleriCiz();
+    });
 
     // Şoför, plaka
     $('#sofor').addEventListener('change', e => {
