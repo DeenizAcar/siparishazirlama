@@ -4,7 +4,7 @@
 
   // Kendi kayıtlarımız
   const KEY_DURUM = 'siparis.durum.v1';      // açık sipariş sekmeleri
-  const KEY_AKTARILAN = 'siparis.aktarilan.v1'; // Excel'den aktarılan marka / ürün listeleri
+  const KEY_ESKI_AKTARILAN = 'siparis.aktarilan.v1'; // eski sürümlerin Excel aktarımı (artık kullanılmaz, silinir)
   // Diğer programların kayıtları (web'de aynı adreste: deenizacar.github.io)
   const KEY_MARKA = 'mk_marka';              // Markalar:    [{ id, ad, pasif }]
   const KEY_URUN = 'urunler:katalog';        // Ürünler:     { kategoriler: [{ id, ad, urunler: [{ id, ad }] }] }
@@ -100,29 +100,27 @@
   // Veri bulunamayınca gösterilecek açıklama
   function kaynakNotu(t) {
     const ad = UYGULAMA[t].ad;
-    if (!NATIVE) return ad + ' programında kayıt yok (aynı tarayıcıda kullanılmalı) ya da Excel dosyasından aktarın.';
+    if (!NATIVE) return ad + ' programında kayıt yok (aynı tarayıcıda kullanılmalı).';
     if (paylasimDurum[t] === 'yok') return ad + ' uygulaması bu telefonda kurulu değil ya da güncel değil. Güncel sürümü kurun.';
     if (paylasimDurum[t] === 'izin') return ad + ' uygulaması verilerini paylaşmadı.';
     return ad + ' uygulamasında kayıt yok. Varsa ' + ad + ' uygulamasını bir kez açıp kapatın.';
   }
 
   function kaynakYukle() {
-    const aktarilan = oku(KEY_AKTARILAN) || {};
     const m = NATIVE ? paylasilan.marka : oku(KEY_MARKA);
     const u = NATIVE ? paylasilan.urun : oku(KEY_URUN);
     const markaVar = Array.isArray(m);
     const urunVar = !!(u && Array.isArray(u.kategoriler));
 
-    const markalar = (markaVar ? m : (aktarilan.markalar || []))
+    const markalar = (markaVar ? m : [])
       .filter(x => x && x.ad && !x.pasif).map(x => ({ id: String(x.id), ad: bosluk(x.ad) }));
 
-    const kategoriler = (urunVar ? u.kategoriler : (aktarilan.kategoriler || [])).filter(k => k && k.ad).map(k => ({
+    const kategoriler = (urunVar ? u.kategoriler : []).filter(k => k && k.ad).map(k => ({
       id: String(k.id), ad: bosluk(k.ad),
       urunler: (Array.isArray(k.urunler) ? k.urunler : []).filter(x => x && x.ad).map(x => ({ id: String(x.id), ad: bosluk(x.ad) }))
     }));
 
     kaynak = { markalar, kategoriler, disari: { marka: markaVar, urun: urunVar } };
-    $('#aktarBtn').hidden = markaVar && urunVar;
   }
 
   // ===================================================================
@@ -391,98 +389,6 @@
   }
 
   // ===================================================================
-  // Excel'den aktarma (Markalar / Ürünler programları telefonda yoksa verileri buradan gelir)
-  //   Markalar programı dışa aktarımı:  "Markalar" sayfası  (Marka İsmi, Durumu)
-  //   Ürünler programı dışa aktarımı:   "Ürünler" sayfası   (Kategori, Ürün)
-  // ===================================================================
-  let xlsxYukleniyor = null;
-  function xlsxYukle() {
-    if (window.XLSX) return Promise.resolve();
-    if (!xlsxYukleniyor) {
-      xlsxYukleniyor = new Promise((res, rej) => {
-        const s = document.createElement('script');
-        s.src = 'vendor/xlsx.full.min.js';
-        s.onload = res;
-        s.onerror = () => { xlsxYukleniyor = null; rej(new Error('Excel okuma kütüphanesi yüklenemedi.')); };
-        document.head.appendChild(s);
-      });
-    }
-    return xlsxYukleniyor;
-  }
-  const hucre = v => bosluk(v instanceof Date ? v.toLocaleDateString('tr-TR') : v);
-  const baslikAnahtar = s => fold(hucre(s)).replace(/[^a-z0-9]/g, '');
-
-  async function excelAktar(file) {
-    let wb;
-    try {
-      await xlsxYukle();
-      wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
-    } catch (e) {
-      bilgi('Dosya Okunamadı', '<p>Seçilen dosya Excel dosyası olarak okunamadı.</p>');
-      return;
-    }
-    const sayfa = ad => {
-      const n = wb.SheetNames.find(x => fold(x) === fold(ad));
-      return n ? XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: '' }) : null;
-    };
-    const aktarilan = oku(KEY_AKTARILAN) || {};
-    const yapilan = [];
-
-    // Markalar
-    const mS = sayfa('Markalar');
-    if (mS) {
-      const bas = mS.length && baslikAnahtar(mS[0][0]).startsWith('marka') ? 1 : 0;
-      const gorulen = new Set(), liste = [];
-      mS.slice(bas).forEach(r => {
-        const ad = hucre(r[0]);
-        if (!ad || gorulen.has(fold(ad))) return;
-        gorulen.add(fold(ad));
-        liste.push({ id: 'x' + liste.length, ad, pasif: fold(hucre(r[1])) === 'pasif' });
-      });
-      aktarilan.markalar = liste;
-      yapilan.push(liste.length + ' marka');
-    }
-
-    // Ürünler
-    const uS = sayfa('Ürünler');
-    if (uS) {
-      const bas = uS.length && baslikAnahtar(uS[0][0]).startsWith('kategori') ? 1 : 0;
-      const kats = [];
-      let n = 0;
-      uS.slice(bas).forEach(r => {
-        const ka = hucre(r[0]), ua = hucre(r[1]);
-        if (!ka) return;
-        let k = kats.find(x => fold(x.ad) === fold(ka));
-        if (!k) { k = { id: 'k' + kats.length, ad: ka, urunler: [] }; kats.push(k); }
-        if (ua && !k.urunler.some(x => fold(x.ad) === fold(ua))) { k.urunler.push({ id: k.id + 'u' + k.urunler.length, ad: ua }); n++; }
-      });
-      aktarilan.kategoriler = kats;
-      yapilan.push(kats.length + ' ürün sekmesi, ' + n + ' ürün');
-    }
-
-    if (!mS && !uS) {
-      bilgi('Aktarılamadı', '<p>Dosyada <b>Markalar</b> ya da <b>Ürünler</b> sayfası bulunamadı.</p>' + AKTAR_YARDIM);
-      return;
-    }
-    delete aktarilan.cariler; // eski sürümden kalan cari listesi kullanılmaz
-    if (!yaz(KEY_AKTARILAN, aktarilan)) return;
-    kaynakYukle();
-    siparisCiz();
-    bilgi('Aktarıldı', '<p>' + esc(yapilan.join(', ')) + ' aktarıldı.</p>');
-  }
-
-  const AKTAR_YARDIM = '<p>Aktarılabilen dosyalar:</p><ul>' +
-    '<li><b>Markalar</b> programının Excel dışa aktarımı</li>' +
-    '<li><b>Ürünler</b> programının Excel dışa aktarımı</li></ul>' +
-    '<p>Cariler her zaman <b>Cari Arama</b> programından seçilir.</p>';
-
-  async function aktarBaslat() {
-    const ok = await onayla('Excel\'den Aktar', AKTAR_YARDIM +
-      '<p>Aynı türden daha önce aktarılmış liste varsa yenisiyle değiştirilir.</p>', 'Dosya Seç', 'Vazgeç');
-    if (ok) $('#aktarDosya').click();
-  }
-
-  // ===================================================================
   // Olaylar
   // ===================================================================
   // Satır üzerine basılı tutunca (yarım saniye) o satıra konumlanılır (seçilir)
@@ -672,17 +578,9 @@
       geriTusu();
     }));
 
-    // Excel'den aktar
-    $('#aktarBtn').addEventListener('click', aktarBaslat);
-    $('#aktarDosya').addEventListener('change', e => {
-      const f = e.target.files && e.target.files[0];
-      e.target.value = '';
-      if (f) excelAktar(f);
-    });
-
     // Diğer programlarda yapılan değişiklikler (web): başka sekmede kaydedilince ya da bu sayfaya dönülünce
     window.addEventListener('storage', e => {
-      if ([KEY_MARKA, KEY_URUN, KEY_AKTARILAN].includes(e.key)) { kaynakYukle(); siparisCiz(); }
+      if ([KEY_MARKA, KEY_URUN].includes(e.key)) { kaynakYukle(); siparisCiz(); }
     });
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') { tarihYaz(); yenile(); }
@@ -712,6 +610,7 @@
   }
 
   function baslat() {
+    try { localStorage.removeItem(KEY_ESKI_AKTARILAN); } catch (e) { /* yok say */ }
     tarihYaz();
     if (!NATIVE) $('#apkLink').hidden = false;
     kaynakYukle();

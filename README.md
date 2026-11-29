@@ -47,8 +47,7 @@ uygulamaya her dönüldüğünde tekrarlanır.
 | Markalar | `com.deenizacar.markalar.paylasim` | paylaşımlı ilk CI sürümü (bir kez açılmalı) |
 | Ürünler | `com.babamaku.urunler.paylasim` | 1.2.4+ |
 
-Bir uygulama kurulu değilse ya da eski sürümse, o liste için yedek olarak **Excel'den Aktar** kullanılabilir:
-Markalar/Ürünler programlarının Excel dışa aktarımı.
+Bir uygulama kurulu değilse ya da eski sürümse, o listenin yerinde kısa bir açıklama gösterilir.
 
 ## Geliştirme
 

@@ -13,7 +13,6 @@
   --sel: #fff09a; /* konumlanılmış (seçili) satır: sarı şerit */
   --hover: #edf3fa;
   --red: #d32f2f;
-  --green: #1d6f42;
 
   --sa-t: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
   --sa-r: max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px));
@@ -174,8 +173,6 @@ button { font: inherit; }
 .btn:hover { background: #f3f6f9; }
 .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
 .btn.primary:hover { background: var(--primary-d); }
-.btn.excel { background: var(--green); border-color: var(--green); color: #fff; padding: 4px 10px; font-size: 13px; }
-.btn.excel:hover { background: #155734; }
 .icon-btn {
   appearance: none; border: 0; background: transparent; cursor: pointer;
   width: 30px; height: 30px; padding: 0; border-radius: 6px;
